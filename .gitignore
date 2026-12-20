@@ -16,6 +16,8 @@ radmin*.json
 *.log
 saves/
 # Local configuration and credentials
+.wrangler/
+.dev.vars*
 .env
 .env.*
 .npmrc

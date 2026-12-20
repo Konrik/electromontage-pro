@@ -5,6 +5,7 @@ import {orders,countChecks} from './orders'
 import {optics} from './optics'
 import {workshop} from './scene'
 import {Session} from './session'
+import {Lobby} from './lobby'
 import {clamp,step,reachable,bench,canBuild,stock} from './world'
 import {amount,catalog,kinds,score,total,physical} from './kit'
 import {Installed,Workbench,studio,centered,mountAtScale,Indicators,focusedPanel} from './models'
@@ -171,6 +172,14 @@ async function fullscreen(){
 }
 el('fs').onclick=fullscreen
 const locked=()=>document.pointerLockElement===canvas
+const lobby=new Lobby(session,()=>{
+ clear();trip=undefined
+ if(locked())document.exitPointerLock()
+},()=>{
+ if(station.active)station.close()
+ yaw=session.me.yaw;pitch=session.me.pitch;needsDraw=true
+ stamp='';lastOrder=-1
+})
 function fallback(){el('mouse').textContent='Зажми ЛКМ для обзора'}
 canvas.onpointerdown=e=>{
  if(paused||e.button!==0)return
@@ -187,7 +196,7 @@ canvas.onpointercancel=clearPointer
 document.addEventListener('pointerlockerror',fallback)
 document.addEventListener('pointerlockchange',()=>{
  clearPointer();el('mouse').textContent=locked()?'Обзор':'Клик для обзора'
- if(!locked()&&!paused&&!station.active&&!journal.active)menu(true)
+ if(!locked()&&!paused&&!station.active&&!journal.active&&!lobby.active)menu(true)
 })
 document.addEventListener('mousemove',e=>{
  if(paused||journal.active||station.active||trip||(!locked()&&!pressed))return
@@ -208,11 +217,15 @@ function act(){
  else notify('Подойди к верстаку или шкафу · G — к цели')
 }
 window.addEventListener('keydown',e=>{
+ if(lobby.active)return
  if(e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
  if(e.code==='Tab')e.preventDefault()
  if(journal.active){
   if(e.code==='Escape'||e.code==='KeyJ'){e.preventDefault();if(!e.repeat)journal.close()}
   return
+ }
+ if(e.code==='KeyC'&&lobby.available&&!paused&&(!station.active||session.cloud)){
+  e.preventDefault();if(!e.repeat)lobby.open();return
  }
  if(e.code==='KeyJ'&&!paused){if(!e.repeat)journal.open(station.active?1:0);return}
  if(station.active){if(!e.repeat)station.key(e.code);return}
@@ -231,7 +244,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.code==='KeyE')act()
  if(e.code==='F2'){e.preventDefault();photo=!photo;el('hud').hidden=photo;needsDraw=true}
- if(session.vpn&&(e.code==='KeyP'||e.code==='KeyT'))return
+ if((session.vpn||session.cloud)&&(e.code==='KeyP'||e.code==='KeyT'))return
  if(e.code==='KeyP')el('quick').click()
  if(e.code==='KeyT'&&!session.lab)el('testQuick').click()
  if(e.code==='KeyF')fullscreen()
@@ -243,6 +256,7 @@ function players(dt:number){
  const all=session.world.players,n=Object.keys(all).length
  for(const [id,g] of others)if(!all[id]){
   needsDraw=true
+  g.userData.tag?.remove()
   scene.remove(g);others.delete(id);g.userData.free();if(g.userData.item)g.remove(g.userData.item);g.traverse(c=>{if(c instanceof T.Mesh)c.geometry.dispose()})
  }
  for(const [id,p] of Object.entries(all)){
@@ -251,6 +265,14 @@ function players(dt:number){
   const g=others.get(id)!,ox=g.position.x,oz=g.position.z;g.position.lerp(new T.Vector3(p.x,0,p.z),1-Math.exp(-18*dt));g.rotation.y=p.yaw
   g.userData.pose(dt,Math.hypot(g.position.x-ox,g.position.z-oz)/Math.max(dt,.001),p.pitch,!!p.hand)
   g.visible=Math.hypot(session.me.x-g.position.x,session.me.z-g.position.z)>.52
+  if(session.cloud){
+   const tag:HTMLElement=g.userData.tag??=el('hud').appendChild(document.createElement('span'))
+   tag.className='nickname';tag.textContent=session.names[id]
+   camera.updateMatrixWorld()
+   const pos=g.position.clone().setY(1.98).project(camera)
+   tag.hidden=!g.visible||pos.z>=1||Math.abs(pos.x)>.95||Math.abs(pos.y)>.94
+   tag.style.left=50*(1+pos.x)+'%';tag.style.top=50*(1-pos.y)+'%'
+  }
   if(g.userData.kind!==p.hand){
    if(g.userData.item)g.remove(g.userData.item)
    g.userData.kind=p.hand

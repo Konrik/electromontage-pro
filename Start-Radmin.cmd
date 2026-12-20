@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Electromontage PRO 1.0 - Radmin VPN
+title Electromontage PRO 1.1 - Radmin VPN
 chcp 65001 >nul
 where node.exe >nul 2>nul
 if errorlevel 1 (

@@ -1,0 +1,35 @@
+#together{background:#ff862c;color:#142027;gap:9px;padding:0 12px}
+#together:hover,#lobby .cta:hover{background:#ffa45d}
+#together kbd{border-color:#151f2759}
+#teamChat{border:1px solid #ffffff30;color:var(--accent);flex-shrink:0}
+.nickname{position:absolute;transform:translate(-50%,-100%);background:#0d1925e8;border-radius:6px;border:1px solid #ffffff30;padding:4px 10px;font-weight:600}
+#lobby{background:#15232d;color:#eef6fa;border:1px solid #465866;box-shadow:0 22px 65px #0007;padding:22px 26px;width:min(454px,94vw);border-radius:14px;max-height:94vh}
+#lobby::backdrop{background:#030e18ad;backdrop-filter:blur(5px)}
+#lobby small{color:#ff994c;letter-spacing:1.55px}
+#lobby .row{margin-bottom:0}
+#lobby h1{font-size:27px}
+#lobby p{font-size:14px;margin:12px 0 18px}
+#lobby label{font-size:14px;font-weight:600}
+#lobby input{display:block;width:100%;margin:7px 0 10px;border:1px solid #495d69;padding:11px 12px;color:#fff;background:#0d1922;border-radius:6px;font:15px "Segoe UI",sans-serif;user-select:text}
+#lobby input::placeholder{color:#94a6b0}
+#lobby :focus-visible{outline:2px solid #ff994c;outline-offset:1px}
+#lobby .cta{margin-top:5px;height:43px}
+#lobby button:not(.cta){font-size:14px}
+#lobby button:disabled{opacity:.55}
+#lobby #joinRoom,#invite,#chatForm button{border:1px solid #ff994c;color:#ffaf70;padding:0 13px}
+#joinRoom{margin-left:auto;min-width:105px}
+#lobby #invitation{margin:14px 0 6px;flex-wrap:wrap}
+#roomCode{font:700 19px Consolas,monospace;letter-spacing:1px;user-select:all}
+#roomInfo small{color:#8fa4b2;font-size:10px}
+#team{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 10px}
+#team span{padding:5px 9px;border-radius:5px;background:#253846;font-size:13px}
+#team span:first-child{color:#89eaca}
+#chat{height:clamp(90px,24vh,240px);padding:12px;overflow:auto;background:#0d1922;border:1px solid #30424c;border-radius:6px;user-select:text;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+#chat:empty:after{content:"Здесь появятся сообщения команды";color:#94a6b0}
+#chat b{color:#ffaf70}
+#chatForm{display:flex;gap:7px;margin-top:8px}
+#lobby #chatText{margin:0;min-width:0;height:39px}
+#lobby #network{color:#9fe0d0;overflow-wrap:anywhere;user-select:text}
+#network:empty{display:none}
+#lobby #exitRoom{flex-shrink:0}
+@media(max-width:700px){#together span,#together kbd{display:none}#together{padding:0 6px}#lobby{padding:12px 16px}}
