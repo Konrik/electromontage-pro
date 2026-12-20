@@ -3,7 +3,7 @@ export function gameMode({protocol,port,search,hash}:Pick<Location,'protocol'|'p
  const http=protocol==='http:'
  const vpn=http&&search.startsWith('?join=')
  const local=http&&port==='4190'&&!vpn
- const lab=!vpn&&hash.startsWith('#test')
+ const lab=!vpn&&(hash.startsWith('#test')||hash==='#lighting'||hash==='#lighting-room')
  const practice=!vpn&&(lab||hash==='#wires'||hash==='#wires-room')
  const personal=!vpn&&(!local||practice||hash==='#solo')
  return {vpn,local,lab,practice,personal}

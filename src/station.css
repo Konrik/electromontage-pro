@@ -88,6 +88,10 @@ aside{background:#14202b;border-right:1px solid var(--line);display:flex;flex-di
 .spot.optional{border:1px dashed transparent;background:transparent}
 .spot.pick{background:#ffab4421;box-shadow:0 0 0 1px #ffebbf66;border:2px dashed #b85704}
 .spot.bolt{border-radius:50%}
+#places .spot.hooked{outline:2px solid #f8871d;border:0;background:#ffa3250c;box-shadow:0 0 12px #fc9a2766;z-index:1}
+.spot.hooked:after,.spot.release:after{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);padding:5px 9px;background:#ffac4c;color:#192733;font:700 12px 'Segoe UI',sans-serif;white-space:nowrap;border-radius:4px;content:'↑ Защёлкнуть';pointer-events:none}
+.spot.hooked:after{pointer-events:auto}
+.spot.release:after{content:'↓';padding:1px 4px;font-size:14px;top:100%;pointer-events:auto}
 .spot.bolt .pin{font-size:0}
 .spot.pick:after{content:'+';display:grid;place-items:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--accent);color:#18242d;border:1px solid #ffdbab;width:21px;height:21px;border-radius:50%;font:600 17px/1 Arial;box-shadow:0 2px 6px #0003}
 .spot:not(.part):hover{background:#97eed955;outline:2px solid #00805e;border-color:transparent}

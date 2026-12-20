@@ -14,6 +14,8 @@ const pages='https://konrik.github.io/electromontage-pro/'
 assert.deepEqual(mode(pages),{personal:true,local:false,lab:false,practice:false,vpn:false})
 assert.equal(mode(pages+'?join=invalid').vpn,false)
 assert(mode(pages+'#test').lab && mode(pages+'#wires').practice)
+assert(mode(pages+'#lighting').lab&&mode('http://127.0.0.1:4190/#lighting-room').personal)
+assert(!mode('http://127.0.0.1:4191/?join=test#lighting').personal)
 assert(mode('file:///Workshop.html').personal)
 assert(!mode('http://127.0.0.1:4190/').personal)
 assert(mode('http://127.0.0.1:4190/#solo').personal)
@@ -24,13 +26,13 @@ const unrelated={'Ethernet':[addr('192.168.1.3')],'Wi-Fi':[addr('10.1.2.3')]}
 assert.deepEqual(fromAdapters(unrelated),[])
 assert.deepEqual(fromAdapters({...unrelated,'Radmin VPN':[addr('0.0.0.0'),addr('127.0.0.1'),addr('169.254.1.2'),addr('26.1.2.3')]}),['26.1.2.3'])
 console.log('PASS synthetic adapter selection, no LAN or wildcard fallback')
-const result=await build({stdin:{contents:"export * from './src/world';export * from './src/kit';export * from './src/guide';export * from './src/wiring';export * from './src/electric';export * from './src/orders'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
-const {checks,restoreBook,saveBook,createWorld,join,tick,apply,blocked,walk,layout,front,stock,amount,plan,score,total,restore,kinds,catalog,approach,route,bench,reachable,restoreCircuit,saveCircuit,jobs,suggested,done,connected,measured,pathOf,solve,measure,scenario,cold,diagnosis,operate,physical,pitch,rows,wireProblem,actual,touches}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
+const result=await build({stdin:{contents:"export * from './src/world';export * from './src/kit';export * from './src/guide';export * from './src/wiring';export * from './src/electric';export * from './src/orders';export * from './src/flow'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
+const {checks,restoreBook,saveBook,createWorld,join,tick,apply,blocked,walk,layout,front,stock,amount,plan,score,total,restore,kinds,catalog,approach,route,bench,reachable,restoreCircuit,saveCircuit,jobs,suggested,done,connected,measured,pathOf,solve,measure,scenario,cold,diagnosis,operate,physical,pitch,rows,wireProblem,actual,touches,loadPaths,litMask,matchesPreset,presets}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
 const near=(a,b)=>assert.ok(Math.abs(a-b)<.00001,a+' vs '+b)
 // Inspect actual Three.js geometry, ignoring only the paint on printed labels.
 const shapeTest=await build({stdin:{contents:`
  import * as T from 'three'
- import {model,focusedPanel,mountAtScale,Workbench,centered} from './src/models'
+ import {model,focusedPanel,mountAtScale,Workbench,centered,snapPose} from './src/models'
  import {features,modelSize} from './src/inspection'
  import {position,kinds,catalog} from './src/kit'
  export function inspect(kind){
@@ -38,6 +40,15 @@ const shapeTest=await build({stdin:{contents:`
   preview.rotation.set(.3,-.48,.1)
   preview.updateMatrixWorld()
   return {size:modelSize(preview.children[0]),nodes:features[kind].map(f=>f.name)}
+ }
+ export function snapTest(kind){
+  const part={kind,row:0,at:1},m=model(kind),p=position(part)
+  return [0,.78,1].map(t=>{
+   snapPose(m,part,t)
+   const hook=m.localToWorld(new T.Vector3(0,.038,-.012))
+   return {offset:hook.distanceTo(new T.Vector3(p.x,p.y+.038,p.z-.012)),
+    tilt:m.rotation.x,latch:m.getObjectByName('latch').position.y}
+  })
  }
  export function trayHits(){
   const rack=new Workbench(new T.Scene())
@@ -66,7 +77,7 @@ const shapeTest=await build({stdin:{contents:`
   return b.getSize(new T.Vector3()).toArray().map(n=>Math.round(n*10000)/10)
  }`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
-const {bounds,inspect,trayHits,railHit}=await import('data:text/javascript;base64,'+Buffer.from(shapeTest.outputFiles[0].contents).toString('base64'))
+const {bounds,inspect,trayHits,railHit,snapTest}=await import('data:text/javascript;base64,'+Buffer.from(shapeTest.outputFiles[0].contents).toString('base64'))
 console.log('Mesh dimensions in mm',bounds('single'),bounds('main'),bounds('panel'))
 assert.deepEqual(bounds('single'),[17.8,85,78.5])
 assert.deepEqual(bounds('main'),[53.8,85,78.5])
@@ -75,6 +86,12 @@ for(const k of kinds){
  const {size,nodes}=inspect(k)
  assert.deepEqual(size,bounds(k))
  assert.equal(new Set(nodes).size,3)
+}
+for(const k of ['main','single']){
+ const [hooked,pressed,snapped]=snapTest(k)
+ for(const p of [hooked,pressed,snapped])near(p.offset,0)
+ assert(hooked.tilt<0&&hooked.latch<0)
+ near(pressed.tilt,0);near(pressed.latch,hooked.latch);near(snapped.latch,0)
 }
 const tray=trayHits()
 assert.deepEqual(tray.hits,kinds.flatMap(k=>Array(catalog[k].qty).fill(k)))
@@ -97,6 +114,64 @@ assert.ok(physical.center+(rows[0]-1.295)*physical.y<physical.eyes)
 assert.equal(Math.round(measured(pathOf(scenario(0).wires[0]))*1000),100)
 console.log('PASS world scale, eye height, rail spacing and route length')
 const benchCase=i=>Object.assign(createWorld(),scenario(i),{door:2.06,open:true})
+{
+ const code=await build({entryPoints:['src/session.ts'],bundle:true,format:'esm',write:false})
+ const {Session}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))
+ const store=new Map()
+ globalThis.location=new URL(pages+'#lighting')
+ globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}
+ const s=new Session()
+ assert(s.personal&&s.lighting&&!s.online)
+ s.toggleZone(0);s.toggleZone(2)
+ s.recordLights(0);assert.equal(s.completedLights,0)
+ s.send({kind:'switch',index:-1,rev:s.world.rev})
+ s.recordLights(1);assert.equal(s.completedLights,0)
+ s.recordLights(0);assert.equal(s.completedLights,1)
+ const resumed=new Session()
+ assert.equal(resumed.switches,2);assert.equal(resumed.completedLights,1)
+ assert(!resumed.world.power.feed)
+ assert.deepEqual([...store.keys()],['lighting-1.0'])
+ globalThis.location=new URL(pages+'#test')
+ const normal=new Session()
+ normal.toggleZone(1);normal.recordLights(0)
+ assert.equal(normal.switches,7);assert.equal(normal.completedLights,0)
+ assert.equal(normal.saveKey,'test-1.0')
+ delete globalThis.localStorage;delete globalThis.location
+ console.log('PASS isolated lighting progress, validation and cold restart')
+}
+{
+ const paths=b=>loadPaths(b).map(p=>[p.phase,p.output,...p.leads.map(w=>w.id)])
+ const full=[[1,0,3,0],[2,1,4,1],[3,2,5,2]]
+ const board=benchCase(0)
+ assert.deepEqual(paths(board),[])
+ operate(board,-1)
+ assert.deepEqual(paths(board),full)
+ for(let mask=0;mask<8;mask++){
+  const lit=litMask(loadPaths(board,mask))
+  assert.equal(lit,mask)
+  for(const p of presets)assert.equal(matchesPreset(board,lit,p.mask),mask===p.mask)
+ }
+ operate(board,2)
+ assert.deepEqual(paths(board),[full[0],full[2]])
+ operate(board,0)
+ assert.deepEqual(paths(board),[])
+ for(const [index,expected] of [[1,[full[0],full[2]]],[2,[[2,0,4,1],[1,1,3,0],full[2]]],[3,full.slice(1)]]){
+  const b=benchCase(index)
+  operate(b,-1)
+  assert.deepEqual(paths(b),expected)
+  assert(!matchesPreset(b,litMask(loadPaths(b)),7))
+ }
+ const missing=benchCase(0)
+ missing.parts=missing.parts.filter(p=>p.kind!=='block'||p.at!==7)
+ operate(missing,-1)
+ assert.deepEqual(paths(missing),[])
+ const chain=benchCase(0)
+ chain.wires=chain.wires.filter(w=>w.id!==4)
+ chain.wires.find(w=>w.id===0).to=4
+ operate(chain,-1)
+ assert.deepEqual(paths(chain),[[1,1,3,0,1],full[2]])
+ console.log('PASS breaker hook and latch, load paths, missing neutral, crossed outputs, trip and lighting presets')
+}
 const live=benchCase(0)
 const who=join(live,'operator')
 const run=(what)=>apply(live,'operator',{rev:live.rev,...what})

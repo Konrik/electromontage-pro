@@ -2,6 +2,7 @@ import {createWorld,join,walk,apply,tick,protocol,Input,Snapshot,Action} from '.
 import {SwitchAction,scenario,cold,scenes} from './electric'
 import {Op} from './kit'
 import {gameMode} from './mode'
+import {litMask,loadPaths,matchesPreset,presets} from './flow'
 import {restoreBook,saveBook,Service,ticket} from './orders'
 import {trainingKit,WireOp} from './wiring'
 // Local prediction uses the same fixed-step rules as the authoritative room.
@@ -28,10 +29,14 @@ export class Session {
  mode=gameMode(location)
  vpn=this.mode.vpn
  lab=this.mode.lab
+ lighting=this.lab&&location.hash.startsWith('#lighting')
+ cabinet=this.lighting?'ЩО-01':'ЩР-01'
+ switches=7
+ completedLights=0
  exercise=0
  edited=false
  practice=this.mode.practice
- saveKey=this.lab?'test-1.0':this.practice?'practice-1.0':'assembly-1.0'
+ saveKey=this.lighting?'lighting-1.0':this.lab?'test-1.0':this.practice?'practice-1.0':'assembly-1.0'
  personal=this.mode.personal
  get me(){return this.world.players[this.id]}
  constructor(){
@@ -47,6 +52,8 @@ export class Session {
      const data=JSON.parse(raw)
      restoreBook(this.world,data)
      this.edited=!!data.edited
+     if(this.lighting&&Number.isInteger(data.switches)&&data.switches>=0&&data.switches<=7)this.switches=data.switches
+     if(this.lighting&&Number.isInteger(data.completedLights))this.completedLights=data.completedLights&((1<<presets.length)-1)
      if(this.lab&&Number.isInteger(data.exercise)&&scenes[data.exercise])this.exercise=data.exercise
     }
    }catch{}
@@ -96,10 +103,22 @@ export class Session {
   if(error)this.feedback(error)
   if(this.personal&&rev!==this.world.rev){if(a.kind!=='switch'&&a.kind!=='reading'&&a.kind!=='accept')this.edited=true;this.save()}
  }
+ recordLights(index:number){
+  if(!this.lighting||!presets[index])return
+  if(!matchesPreset(this.world,litMask(loadPaths(this.world,this.switches)),presets[index].mask))return
+  this.completedLights|=1<<index
+  this.save()
+ }
+ toggleZone(index:number){
+  if(!this.lighting||![0,1,2].includes(index))return
+  this.switches^=1<<index
+  this.save()
+ }
  private save(){
   try{
    const raw=saveBook(this.world)
-   localStorage.setItem(this.saveKey,this.lab?JSON.stringify({...JSON.parse(raw),exercise:this.exercise,edited:this.edited}):raw)
+   const lights=this.lighting?{switches:this.switches,completedLights:this.completedLights}:{}
+   localStorage.setItem(this.saveKey,this.lab?JSON.stringify({...JSON.parse(raw),exercise:this.exercise,edited:this.edited,...lights}):raw)
   }catch{this.feedback('Браузер не разрешил сохранить сборку')}
  }
  loadExercise(i:number){

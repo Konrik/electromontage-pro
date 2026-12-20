@@ -179,6 +179,7 @@ export class Toolkit{
   this.taps.key=''
   this.redraw()
  }
+ progress(key:string){return this.run?.key===key?this.run.progress:0}
  hover(x?:number,y?:number){
   if(this.run)return
   this.at=x===undefined?undefined:{x,y:y!}

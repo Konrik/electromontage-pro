@@ -1,15 +1,16 @@
 import {orders,checks,conforms,countChecks,rating,rejection,timer} from './orders'
 import {Session} from './session'
+import {zones,presets,loadPaths} from './flow'
 import {catalog,kinds,mark,score,total} from './kit'
 import {jobs,connected,measured,pathOf,colors,complete,dest} from './wiring'
 import type {World} from './world'
 const el=(id:string)=>document.getElementById(id)!
 const icon=(ok:boolean)=>ok?'<i class="pass">✓</i>':'<i class="empty">·</i>'
 const num=(i:number)=>String(i+1).padStart(2,'0')
-function drawing(w:World,line:number){
+function drawing(w:World,line:number,session:Session){
  const pole=(id:number,x:number,y:number)=>`<g transform="translate(${x} ${y})"><path d="M0 -24V-13M0 13L-16 -12M0 13V25"/><circle r="2.6" cy="-13"/><circle r="2.6" cy="13"/>${id?'<text x="17" y="5">QF'+id+'</text>':''}</g>`
  return `<div class="print">
- <div class="drawingLabel">ЩР-01 &nbsp; / &nbsp; Э3 &nbsp; · &nbsp; Схема стенда</div>
+ <div class="drawingLabel">${session.cabinet} &nbsp; / &nbsp; Э3 &nbsp; · &nbsp; Схема стенда</div>
  <svg role="img" aria-label="Цепи от вводного автомата через групповые автоматы к XT1, XT2, XT3" viewBox="0 0 438 336">
  <rect x="55" y="43" width="241" height="54" rx="3" stroke-dasharray="4 5" stroke="#647e90"/>
  <path d="M58 70H270" stroke="#647e90" stroke-dasharray="7 5"/>
@@ -27,9 +28,20 @@ function drawing(w:World,line:number){
   const j=jobs[k],q=w.wires.find(c=>c.id===k),ok=q&&complete(q)&&dest(q)===k
   return `<div class="regRow">${icon(!!ok)}<b>${j.label}</b><span>${j.a.tag} → ${j.b.tag}</span><small class="length"><u style="background:${q?colors[q.color]:'#728493'}"></u> ${q?Math.round(1000*measured(pathOf(q)))+' мм':'—'}</small></div>`
  }).join('')}
+ ${session.lighting?'<h3>Освещение · внешние цепи</h3>'+zones.map((name,i)=>'<div class="regRow"><b>XT'+(i+1)+'</b> → S'+(i+1)+' → '+name+' → XT4 · N</div>').join(''):''}
  <h3>Комплект · ${score(w.parts)} / ${total}</h3>
  ${kinds.map(k=>{const n=w.parts.filter(p=>p.kind===k&&mark(p)).length;return `<div class="regRow">${icon(n===catalog[k].qty)}<span>${catalog[k].name}</span><b>${n} / ${catalog[k].qty}</b></div>`}).join('')}
  <p>Длина указана по трассе в модели. На схеме показаны только игровые цепи щита.</p></div>`
+}
+function lightingReport(s:Session){
+ const paths=loadPaths(s.world,s.switches)
+ return `<div class="docCol"><h3>ЩО-01 · Задания освещения</h3>
+ ${presets.map((p,i)=>`<div class="regRow">${icon(!!(s.completedLights&(1<<i)))}<b>${p.name}</b></div>
+ <p>${zones.filter((_,j)=>p.mask&(1<<j)).join(' + ')}</p>`).join('')}
+ <p>Выбери задание в испытаниях. Оставь свет в указанных зонах и нажми «Сдать задание» под мультиметром.</p></div>
+ <div class="docCol"><h3>Свет в цехе · ${paths.length} / 3</h3>
+ ${zones.map((name,i)=>`<div class="regRow">${icon(paths.some(p=>p.output===i))}<b>XT${i+1} → S${i+1}</b><span>${name}</span></div>`).join('')}
+ <p>Индикаторы XT показывают напряжение на клеммах. Светильники подключены через отдельные выключатели S1–S3.</p></div>`
 }
 function protocol(w:World){
  const t=w.task,ok=t.result>0,error=rejection(w)
@@ -133,7 +145,7 @@ export class Journal{
     <p class="remark">${!lead?'Наряды меняет первый игрок комнаты.':w.power.feed?'Сними напряжение, чтобы сменить наряд.':'Нажми на другой наряд для перехода. Сборки сохраняются отдельно. Детали из рук всей команды вернутся на верстак.'}</p>
     ${!blocked?this.reset?'<div class="restart">Сбросить текущий наряд для всех и начать заново?<div><button id="resetOrder">Сбросить</button><button id="cancelRestart">Отмена</button></div></div>':'<button id="restartOrder">↻　Начать наряд заново</button>':''}
    </div>`
-  }else body=this.page===1?drawing(w,this.line):protocol(w)
+  }else body=this.page===1?drawing(w,this.line,s):s.lighting?lightingReport(s):protocol(w)
   this.modal.innerHTML=`<div class="folio"><div class="docHead"><div><small>ЭМ　 /　 МАСТЕРСКАЯ 01</small><h2>Журнал работ</h2></div>
    <div class="docTabs">${['Наряды','Чертёж','Приёмка'].map((t,i)=>`<button data-tab="${i}" class="${this.page===i?'lit':''}">${t}</button>`).join('')}</div>
    <button id="docClose" aria-label="Закрыть журнал">×</button></div>

@@ -3,6 +3,7 @@ import {checks,countChecks} from './orders'
 import {points,solve,measure,present,phaseName,diagnosis,scenes,Range,neutral} from './electric'
 import {cellX} from './kit'
 import {XY} from './wiring'
+import {FlowDesk} from './flowDesk'
 
 const el=(s:string)=>document.getElementById(s)!
 const btn=(s:string)=>el(s) as HTMLButtonElement
@@ -27,6 +28,7 @@ function digits(s:string){
  return '<svg viewBox="-7 -2 152 67" aria-hidden="true">'+out+'</svg>'
 }
 export class MeterDesk{
+ private flow:FlowDesk
  private range:Range='ac'
  private tips=[neutral,6]
  private active=1
@@ -62,12 +64,13 @@ export class MeterDesk{
    <div class="labDisclaimer">Игровая модель · 230 / 400 В</div>`
   el('testBar').innerHTML=`<div id="pilot"></div><div id="breakers"></div><button class="sub" id="releaseTrip">Сброс защиты</button>`
   el('instruction').insertAdjacentHTML('beforeend','<button id="feed" hidden></button>')
+  this.flow=new FlowDesk(session,redraw,sound)
   el('openLab').hidden=!session.practice||session.lab||session.vpn
-  el('record').onclick=()=>{
+  if(!session.lighting)el('record').onclick=()=>{
    if(this.w.task.reads===31){el('bookStation').click();el('journal').querySelector<HTMLButtonElement>('[data-tab="2"]')?.click();return}
    session.send({kind:'reading',a:this.tips[0],b:this.tips[1],mode:this.range,rev:this.w.rev})
   }
-  el('openLab').onclick=()=>{location.hash=session.personal?'test':'test-room'}
+  el('openLab').onclick=()=>{location.hash=location.hash==='#wires-room'?'test-room':'test'}
   el('exerciseBox').hidden=!session.lab
   const cases=el('exercise') as HTMLSelectElement
   scenes.forEach((name,i)=>cases.add(new Option(name,String(i))))
@@ -173,9 +176,11 @@ export class MeterDesk{
   const next=checks.find((c,i)=>!(w.task.reads&(1<<i))&&c.mode===(w.power.feed?'ac':'beep'))??checks.find((c,i)=>!(w.task.reads&(1<<i)))
   const hit=checks.findIndex(c=>c.mode===this.range&&this.tips.includes(c.a)&&this.tips.includes(c.b)&&m.text===c.value)
   const canWrite=hit>=0&&!(w.task.reads&(1<<hit))&&!this.held
-  btn('record').disabled=!!next&&!canWrite
-  text('record',!next?(w.task.result?'Протокол · '+w.task.result+' / 100':'Перейти к приёмке'):'Записать замер · '+countChecks(w.task)+' / 5')
-  text('checkHint',!next?(w.power.feed?'Сними питание для сдачи щита':''):this.held?'Отпусти HOLD для записи':canWrite?'Готово · '+checks[hit].name:'Далее · '+(next.mode==='ac'?'V~':'Прозвонка')+' · '+next.name)
+  if(!this.session.lighting){
+   btn('record').disabled=!!next&&!canWrite
+   text('record',!next?(w.task.result?'Протокол · '+w.task.result+' / 100':'Перейти к приёмке'):'Записать замер · '+countChecks(w.task)+' / 5')
+   text('checkHint',!next?(w.power.feed?'Сними питание для сдачи щита':''):this.held?'Отпусти HOLD для записи':canWrite?'Готово · '+checks[hit].name:'Далее · '+(next.mode==='ac'?'V~':'Прозвонка')+' · '+next.name)
+  }
   num.setAttribute('aria-label',(this.held||m.text)+(ac?' В':' Ом'))
   text('lcdInfo',this.held?'Показание зафиксировано':m.hint)
   text('holdFlag',this.held?'HOLD':'')
@@ -237,7 +242,7 @@ export class MeterDesk{
   const w=this.w,p=w.power,net=solve(w),diag=diagnosis(w,net)
   text('summaryTitle','Линии');text('summaryCount',net.lamps.filter(n=>n>0).length+' / 3')
   el('progressBar').style.width=(net.lamps.filter(n=>n>0).length/3*100)+'%'
-  text('screenTitle','Испытания')
+  text('screenTitle',this.session.lighting?'Освещение цеха':'Испытания')
   text('sourceState',p.feed?'СЕТЬ ВКЛ':'СЕТЬ ВЫКЛ')
   text('feed',p.feed?'Снять питание':'Подать напряжение')
   btn('feed').disabled=!p.feed&&p.trip>=0
@@ -245,12 +250,13 @@ export class MeterDesk{
   el('releaseTrip').hidden=p.trip===-1;btn('releaseTrip').disabled=p.feed
   ;(el('exercise') as HTMLSelectElement).disabled=p.feed
   btn('reloadExercise').disabled=p.feed
-  el('instruction').dataset.status=diag.state
   el('sourceState').classList.toggle('powered',p.feed)
   const blind=!this.session.practice&&[3,4].includes(w.task.id)
   if(blind&&diag.state==='warn'){
    diag.title='Параметры вне проекта';diag.hint='Сравни цепи с чертежом в журнале и проверь мультиметром.'
   }else if(blind&&diag.state==='fault'&&!p.feed)diag.hint='Проверь прозвонкой, где замкнулась цепь. После ремонта сбрось защиту.'
+  this.flow.update(net,blind,diag)
+  el('instruction').dataset.status=diag.state
   text('taskTitle',diag.title);text('taskHelp',diag.hint)
   if(this.lastTrip!==p.trip&&p.trip!==-1){
    this.sound('trip')
@@ -294,6 +300,7 @@ export class MeterDesk{
    b.onclick=()=>this.flip(i)
   }
   text('controls',view.zoom>1?'Тяни фон для сдвига · % — сброс':'Щупы — мышью · Рычаги QF — клик · Колесо — масштаб')
+  this.flow.layout(q=>this.xy(q))
   this.display()
  }
 }

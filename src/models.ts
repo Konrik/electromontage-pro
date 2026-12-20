@@ -126,6 +126,7 @@ function breaker(n:number){
   }
   if(n>1){g.font='700 36px Arial';g.fillText('СЕРИЯ   /   ЩР',n*256-308,63);g.font='700 26px Arial';g.fillText('3P',268,170)}
  })
+ const clip=factory()
  for(let i=0;i<n;i++){
   const x=pitch*(i-(n-1)/2)
   box(x,0,.046,.055,.251,.091,0xbac5ca,polymer,.0035)
@@ -138,9 +139,9 @@ function breaker(n:number){
    box(x,s*.043,-.0186,.032,.003,.0008,grey)
   }
   for(let j=0;j<5;j++)box(x,.07+j*.007,-.002,.031,.003,.006,0x8396a3)
-  box(x,-.084,-.006,.022,.06,.013,orange,polymer,.001)
-  box(x,-.111,-.008,.03,.022,.015,0xdd531f,polymer,.002)
-  box(x,-.111,-.016,.019,.007,.002,black)
+  clip.box(x,-.084,-.006,.022,.06,.013,orange,polymer,.001)
+  clip.box(x,-.111,-.008,.03,.022,.015,0xdd531f,polymer,.002)
+  clip.box(x,-.111,-.016,.019,.007,.002,black)
   for(let j=0;j<5;j++)box(x-.018+.009*j,-.112,.112,.005,.012,.002,0x929da5,polymer,.001)
   for(const s of [-1,1]){
    box(x,s*.122,.06,.055,.011,.058,0xa5b0b5,polymer,.001)
@@ -169,6 +170,8 @@ function breaker(n:number){
  }
  box(0,.039,.155,width-.004,.05,.002,ivory,label)
  const fixed=finish()
+ const latch=clip.finish()
+ latch.name='latch';fixed.add(latch)
  const lever=factory()
  for(let i=0;i<n;i++)lever.box(pitch*(i-(n-1)/2),0,.18,.021,.021,.035,0x263138,polymer,.004)
  lever.box(0,0,.193,width-.006,.024,.023,0x101a25,polymer,.004)
@@ -213,7 +216,7 @@ export function centered(k:Kind,size:number){
  g.scale.setScalar(size/Math.max(v.x,v.y,v.z))
  return g
 }
-export function focusedPanel(){
+export function focusedPanel(cabinet='ЩР-01'){
  const {box,disc,head,finish}=factory()
  box(0,1.295,-2.938,1.008,.907,.052,0xb6c1ca,polymer,.008)
  for(const x of [-.49,.49]){
@@ -234,11 +237,20 @@ export function focusedPanel(){
  }
  const spec=tag(384,112,g=>{
   g.fillStyle='#20323c';g.fillRect(0,0,384,112)
-  g.fillStyle='#e4e6da';g.font='bold 39px Arial';g.fillText('ЭМ   /   ЩР-01',14,48)
+  g.fillStyle='#e4e6da';g.font='bold 39px Arial';g.fillText('ЭМ   /   '+cabinet,14,48)
   g.font='26px Arial';g.fillText('№ 001   •   МОНТАЖ',16,90)
   for(let i=0;i<12;i++)g.fillRect(286+i*7,16,2+i%3,80)
  })
  box(.306,.883,-2.91,.14,.032,.001,0xffffff,spec)
+ if(cabinet==='ЩО-01'){
+  const plaque=tag(768,80,g=>{
+   g.fillStyle='#163b47';g.fillRect(0,0,768,80)
+   g.fillStyle='#ffbf52';g.fillRect(0,0,12,80)
+   g.font='bold 40px Arial';g.fillText('ЩО-01',36,54)
+   g.fillStyle='#f4fafb';g.fillText('ОСВЕЩЕНИЕ ЦЕХА',249,54)
+  })
+  box(0,1.731,-2.906,.304,.031,.004,0xffffff,plaque)
+ }
  return finish()
 }
 export class Indicators{
@@ -287,6 +299,16 @@ function contactShadow(k:Kind){
  const m=new T.Mesh(new T.PlaneGeometry(c.width/s,c.height/s),new T.MeshBasicMaterial({map,transparent:true,opacity:.62,depthWrite:false}))
  masks.set(k,m);return m.clone()
 }
+export const breakerKind=(k:Kind)=>k==='main'||k==='single'
+// Rotate around the rear hook. The spring returns only after the body seats.
+export function snapPose(mesh:T.Group,p:Part,progress:number){
+ const {x,y,z}=position(p)
+ const angle=-.48*Math.max(0,1-progress/.78)**2
+ const sin=Math.sin(angle),cos=Math.cos(angle)
+ mesh.rotation.x=angle
+ mesh.position.set(x,y+.038*(1-cos)-.012*sin,z-.012*(1-cos)-.038*sin)
+ mesh.getObjectByName('latch')!.position.y=-.028*Math.min(1,(1-progress)/.22)
+}
 export class Installed{
  group=new T.Group()
  entries=new Map<string,{mesh:T.Group;t:number;part:Part}>()
@@ -322,7 +344,13 @@ export class Installed{
  step(dt:number){
   let changed=false
   for(const item of this.entries.values())if(item.t<1){
-   changed=true;item.t=Math.min(1,item.t+dt*4.3)
+   changed=true
+   if(breakerKind(item.part.kind)){
+    item.t=Math.min(1,item.t+dt*2.9)
+    snapPose(item.mesh,item.part,item.t)
+    continue
+   }
+   item.t=Math.min(1,item.t+dt*4.3)
    const f=(1-item.t)**2
    item.mesh.position.z=position(item.part).z+f*.115
    if(item.part.kind==='screw')item.mesh.rotation.z=f*8

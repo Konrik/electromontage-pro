@@ -22,7 +22,7 @@ function sign(label:string,bg:string,fg='#ffffff',ratio=4){
 }
 import {rand,surfaces,reflection} from './materials'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-export function workshop(scene:T.Scene){
+export function workshop(scene:T.Scene,panelName='ЩР-01'){
  let root=new T.Group();scene.add(root)
  const {floor:slab,plaster:wall,paint:base,bare,rubber,oak,carton:board}=surfaces()
  const metalColors=[iron,steel,0x85949b,0x727f8b,0x98a6ac,0x8795a1,0x73828b,0xb6bfc5,0xc8d1d4,0xb8c0c5]
@@ -76,6 +76,7 @@ export function workshop(scene:T.Scene){
   b(x,y,z+.012,r,.002,.002,black,.7)
  }
  const glow=new T.MeshBasicMaterial({color:new T.Color(3.9,4.15,4.36)})
+ const strips=[-4,0,4].map(()=>panelName==='ЩО-01'?glow.clone():glow)
  const ao=new T.MeshBasicMaterial({transparent:true,opacity:.41,depthWrite:false,map:paint(256,256,g=>{
   for(let i=0;i<64;i++){g.fillStyle='rgba(9,17,25,0.038)';g.fillRect(i,i,256-i*2,256-i*2)}
  })})
@@ -108,7 +109,7 @@ export function workshop(scene:T.Scene){
  }
  for(const x of [-4,0,4])for(const z of [-3.98,-1.3,1.38,4.06]){
   for(const a of [-.87,.87])cyl(x+a,4.45,z,.012,1.16,black)
-  b(x,3.91,z,2.28,.116,.34,steel);b(x,3.844,z,2.18,.024,.295,glow)
+  b(x,3.91,z,2.28,.116,.34,steel);b(x,3.844,z,2.18,.024,.295,strips[x/4+1])
  }
  for(const x of [-5.7,2.2,2.47]){
   cyl(x,4.02,0,x<0?.29:.076,12,x<0?steel:red,'z')
@@ -181,7 +182,7 @@ export function workshop(scene:T.Scene){
  const poster=new T.MeshStandardMaterial({map:paint(512,678,g=>{
   g.fillStyle='#e7e4d6';g.fillRect(0,0,512,678)
   g.fillStyle='#1d4357';g.fillRect(0,0,512,88)
-  g.fillStyle='#f8faf9';g.font='bold 36px Arial';g.fillText('ЩР-01    /    СХЕМА',32,56)
+  g.fillStyle='#f8faf9';g.font='bold 36px Arial';g.fillText(panelName+'    /    СХЕМА',32,56)
   g.strokeStyle='#173544';g.lineWidth=4;g.font='bold 21px Arial';g.fillStyle='#1f3643'
   for(let i=0;i<3;i++){
    const x=78+i*143
@@ -249,7 +250,7 @@ export function workshop(scene:T.Scene){
   b(0,y,-2.807,.747,.045,.04,0xb8c0c5)
   for(const x of [-.356,.356])cyl(x,y,-2.782,.012,.01,iron,'z')
  }
- face(0,1.897,-2.84,.335,.053,sign('ЩР-01  /  3 ~','#273948','#f8f8ee',6))
+ face(0,1.897,-2.84,.335,.053,sign(panelName+'  /  3 ~','#273948','#f8f8ee',6))
  // Signal tower above the enclosure. Its state follows the shared circuit.
  const stackX=.384,stackZ=-2.81
  cyl(stackX,2.17,stackZ,.082,.029,dark)
@@ -302,7 +303,7 @@ export function workshop(scene:T.Scene){
  const plate=new T.MeshStandardMaterial({map:paint(640,330,g=>{
   g.fillStyle='#b5bfc0';g.fillRect(0,0,640,330)
   g.lineWidth=5;g.strokeStyle='#273239';g.strokeRect(10,10,620,310)
-  g.fillStyle='#22282b';g.font='bold 48px Arial';g.fillText('ЭМ    |    ЩР-01    3~',35,66)
+  g.fillStyle='#22282b';g.font='bold 48px Arial';g.fillText('ЭМ    |    '+panelName+'    3~',35,66)
   for(const [i,t] of ['МОДЕЛЬ     ЭМ.001-01','СЕРИЯ         01 / 0603','СТЕНД        230 / 400 В'].entries()){
    g.font='bold 34px Arial';g.fillText(t,37,144+i*65);g.fillRect(20,93+i*65,600,3)
   }
@@ -314,7 +315,7 @@ export function workshop(scene:T.Scene){
  for(const y of [.367,1.17,1.99]){b(.032,y,.034,.054,.093,.016,iron);bolt(.038,y,.044,.009)}
  face(.55,1.403,.033,.222,.195,warning)
  b(.55,1.833,.036,.425,.135,.014,dark)
- face(.55,1.833,.044,.405,.12,sign('ЩР-01','#182731','#f6f7f5',3.4))
+ face(.55,1.833,.044,.405,.12,sign(panelName,'#182731','#f6f7f5',3.4))
  for(const x of [.353,.747])for(const y of [1.785,1.881])cyl(x,y,.046,.006,.009,steel,'z')
  b(.991,1.144,.047,.061,.302,.038,black)
  b(.99,1.17,.078,.035,.194,.036,iron)
@@ -331,7 +332,7 @@ export function workshop(scene:T.Scene){
   g.fillStyle='#f3f0dd';g.fillRect(0,0,384,164)
   g.fillStyle='#21282e';g.font='900 26px Arial';g.fillText('ЭМ    /    0063-42      ↑↑',15,37)
   for(let x=16;x<365;x+=4+rand()*11)g.fillRect(x,50,1+rand()*4,65)
-  g.font='21px monospace';g.fillText('7 490 291 303 067    ЩР-01',18,145)
+  g.font='21px monospace';g.fillText('7 490 291 303 067    '+panelName,18,145)
  })})
  function carton(x:number,y:number,z:number,w:number,h:number,d:number){
   b(x,y+h/2,z,w,h,d,0xb8895b)
@@ -466,7 +467,7 @@ export function workshop(scene:T.Scene){
   b(-4.825+.32*j,1.266,-3.424,.261,.008,.218,dark)
   b(-4.825+.32*j,1.195,-3.297,.14,.044,.007,white)
  }
- face(-3.16,.85,-2.757,1.057,.106,sign('КОМПЛЕКТ  /  ЩР-01','#152936','#f9fcff',9.8))
+ face(-3.16,.85,-2.757,1.057,.106,sign('КОМПЛЕКТ  /  '+panelName,'#152936','#f9fcff',9.8))
  function toolbox(x:number,y:number,z:number){
   b(x,y+.113,z,.53,.224,.274,orange)
   b(x,y+.183,z,.545,.033,.287,dark)
@@ -591,13 +592,25 @@ export function workshop(scene:T.Scene){
  scene.add(over)
  function light(x:number,y:number,z:number,color:number,intensity:number,range:number){
   const l=new T.PointLight(color,intensity,range,2);l.position.set(x,y,z);scene.add(l)
+  return l
  }
  light(-3.41,2.062,-3.15,0xffe4b7,2.44,2.2)
- light(.23,3.59,-1.34,0xe3f6ff,11.5,6)
- light(-3.4,3.45,-1.25,0xffedd7,6,6)
- light(4.05,3.56,2,0xfff1d3,13,7)
- light(-5.71,2.79,1.79,0xcdeaff,15,6)
- return {door,tower,shift:(night:boolean)=>{
+ const rows=[
+  light(-3.4,3.45,-1.25,0xffedd7,6,6),
+  light(.23,3.59,-1.34,0xe3f6ff,11.5,6),
+  light(4.05,3.56,2,0xfff1d3,13,7)
+ ]
+ const side=light(-5.71,2.79,1.79,0xcdeaff,15,6)
+ function illuminate(mask:number){
+  rows.forEach((lamp,i)=>{
+   const on=mask&(1<<i)
+   lamp.intensity=on?24:0
+   if(on)strips[i].color.copy(glow.color)
+   else strips[i].color.setHex(0x43505d)
+  })
+  side.intensity=mask&1?14:0
+ }
+ return {door,tower,illuminate,shift:(night:boolean)=>{
   sun.intensity=night?.075:4.75;sky.intensity=night?.12:.54;over.intensity=night?.66:1.28
   scene.environmentIntensity=night?.35:.72
   glass.color.setRGB(...(night?[.026,.085,.19]:[2.05,2.3,2.54]) as [number,number,number])
