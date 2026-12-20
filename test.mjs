@@ -30,7 +30,34 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<.00001,a+' vs '+b)
 // Inspect actual Three.js geometry, ignoring only the paint on printed labels.
 const shapeTest=await build({stdin:{contents:`
  import * as T from 'three'
- import {model,focusedPanel,mountAtScale} from './src/models'
+ import {model,focusedPanel,mountAtScale,Workbench,centered} from './src/models'
+ import {features,modelSize} from './src/inspection'
+ import {position,kinds,catalog} from './src/kit'
+ export function inspect(kind){
+  const preview=centered(kind,1.55)
+  preview.rotation.set(.3,-.48,.1)
+  preview.updateMatrixWorld()
+  return {size:modelSize(preview.children[0]),nodes:features[kind].map(f=>f.name)}
+ }
+ export function trayHits(){
+  const rack=new Workbench(new T.Scene())
+  const stock=Object.fromEntries(kinds.map(k=>[k,catalog[k].qty]))
+  rack.set(stock)
+  const origin=new T.Vector3(-3.16,1.66,-2.14)
+  const aim=p=>rack.pick(new T.Ray(origin,p.sub(origin).normalize()))
+  const hits=kinds.flatMap(k=>rack.samples[k].map(m=>aim(new T.Box3().setFromObject(m).getCenter(new T.Vector3()))))
+  const oblique=new T.Vector3(-2.08,1.66,-1.46)
+  const top=new T.Vector3(-3.225,1.055,-3.088)
+  const ray=new T.Ray(oblique,top.sub(oblique).normalize())
+  const before=rack.pick(ray)
+  rack.set({...stock,main:0})
+  return {hits,before,after:rack.pick(ray),miss:aim(new T.Vector3(-4.2,.977,-3))}
+ }
+ export function railHit(at,offset){
+  const x=position({kind:'screw',row:0,at}).x+offset
+  const ray=new T.Raycaster(new T.Vector3(x,0,1),new T.Vector3(0,0,-1))
+  return ray.intersectObject(model('rail'),true).length>0
+ }
  export function bounds(kind){
   const assembly=new T.Group()
   assembly.add(kind==='panel'?focusedPanel():model(kind))
@@ -39,11 +66,27 @@ const shapeTest=await build({stdin:{contents:`
   return b.getSize(new T.Vector3()).toArray().map(n=>Math.round(n*10000)/10)
  }`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
-const {bounds}=await import('data:text/javascript;base64,'+Buffer.from(shapeTest.outputFiles[0].contents).toString('base64'))
+const {bounds,inspect,trayHits,railHit}=await import('data:text/javascript;base64,'+Buffer.from(shapeTest.outputFiles[0].contents).toString('base64'))
 console.log('Mesh dimensions in mm',bounds('single'),bounds('main'),bounds('panel'))
 assert.deepEqual(bounds('single'),[17.8,85,78.5])
 assert.deepEqual(bounds('main'),[53.8,85,78.5])
 assert.deepEqual(bounds('panel').slice(0,2),[318.3,302.3])
+for(const k of kinds){
+ const {size,nodes}=inspect(k)
+ assert.deepEqual(size,bounds(k))
+ assert.equal(new Set(nodes).size,3)
+}
+const tray=trayHits()
+assert.deepEqual(tray.hits,kinds.flatMap(k=>Array(catalog[k].qty).fill(k)))
+assert.equal(tray.miss,undefined)
+assert.equal(tray.before,'main')
+assert.notEqual(tray.after,'main')
+for(const at of [0,1]){
+ assert(!railHit(at,0))
+ assert(railHit(at,.019))
+ assert(railHit(at,-.019))
+}
+console.log('PASS inspection dimensions, tray picking with changing stock, rail slots aligned with screws')
 delete globalThis.document
 near(physical.x*pitch,.018)
 near(physical.y*.255,.085)

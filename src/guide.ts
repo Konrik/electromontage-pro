@@ -9,7 +9,7 @@ function clearLine(a:Point,b:Point,door:number){
 }
 // Search only when requested. Movement still goes through normal player input.
 export function route(p:Point,to:Destination,door:number){
- const end=to==='bench'?{x:-3.16,z:-1.6}:{x:0,z:-1.23}
+ const end=to==='bench'?{x:-3.16,z:-2.14}:{x:0,z:-1.23}
  const q:Node[]=[{x:p.x,z:p.z}],seen=new Set<number>()
  for(let i=0;i<q.length;i++){
   const cur=q[i]
@@ -38,5 +38,5 @@ export function approach(p:Player,goal:Point,to:Destination){
  const yaw=normal+clamp(-normal,-.07,.07)
  const c=Math.cos(yaw),s=Math.sin(yaw),scale=1/Math.max(.0375,dist)
  return {x:clamp((c*dx-s*dz)*scale,-1,1),z:clamp((s*dx+c*dz)*scale,-1,1),dist,
-  yaw,pitch:p.pitch+clamp((to==='bench'?-.30:-.18)-p.pitch,-.04,.04)}
+  yaw,pitch:p.pitch+clamp((to==='bench'?-.64:-.18)-p.pitch,-.04,.04)}
 }
