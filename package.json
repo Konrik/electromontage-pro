@@ -1,12 +1,15 @@
 {
   "name": "electromontage-pro",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
-    "test": "node test.mjs",
+    "test": "node test.mjs && node cloud/test.mjs",
+    "test:cloud": "node cloud/test.mjs",
+    "dev:cloud": "wrangler dev --local --ip 127.0.0.1 --port 8787 --assets ./_site",
+    "deploy:cloud": "wrangler deploy",
     "pages": "node scripts/pages.mjs",
     "branch": "node scripts/branch.mjs",
-    "build": "tsc && node build.mjs",
+    "build": "tsc && tsc -p cloud && node build.mjs",
     "start": "node room.cjs"
   },
   "keywords": [],
@@ -20,5 +23,10 @@
     "three": "^0.180.0",
     "typescript": "^5.9.3",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "miniflare": "5.20261207.1",
+    "wrangler": "4.172.1"
   }
 }

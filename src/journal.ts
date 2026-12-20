@@ -53,7 +53,7 @@ function protocol(w:World){
 function exportReport(w:World){
  if(!w.task.result)return
  const t=w.task
- const content=['ЭЛЕКТРОМОНТАЖ PRO 1.0   /   Мастерская 01','Игровой протокол. Для реального оборудования недействителен.',
+ const content=['ЭЛЕКТРОМОНТАЖ PRO 1.1   /   Мастерская 01','Игровой протокол. Для реального оборудования недействителен.',
   'Наряд № '+num(t.id)+'  —  '+orders[t.id][0],'ЩР-01 принят   •   '+t.result+'/100    •    '+timer(t),
   'Игроков при сдаче '+t.team+'    Срабатываний защиты '+t.trips+'    Списано проводов '+t.waste,'',
   ...checks.map(c=>c.name+'    '+c.value.replace('.',',')+' '+c.unit),'',
@@ -118,7 +118,7 @@ export class Journal{
  private render(){
   const s=this.session,w=s.world,t=w.task,lead=Object.keys(w.players)[0]===s.id,order=orders[t.id]
   const blocked=!lead||w.power.feed||s.connecting
-  const status=s.practice?'Практика':s.vpn?'Radmin VPN':s.personal?'Личная мастерская':s.online?'Общая мастерская':'Без сохранения'
+  const status=s.practice?'Практика':s.cloud?'Онлайн':s.vpn?'Radmin VPN':s.personal?'Личная мастерская':s.online?'Общая мастерская':'Без сохранения'
   this.stamp=[w.rev,Object.keys(w.players),s.id].join(':')
   let body=''
   if(!this.page){

@@ -10,6 +10,21 @@ export class Session {
  pending:Input[]=[];out:Action[]=[]
  feedback:(msg:string)=>void=()=>{}
  connecting=false
+ cloud=false
+ names:Record<string,string>={}
+ private lastFlush=0
+ enterCloud(){
+  this.personal=false;this.cloud=true;this.connecting=true;this.online=false
+  this.out=[];this.pending=[]
+ }
+ receive(ws:WebSocket,data:Snapshot&{names:Record<string,string>,error?:string}){
+  const {world,id,names,error}=data,p=world.players[id]
+  this.pending=this.pending.filter(i=>i.seq>p.seq)
+  for(const i of this.pending)walk(p,i,world.door)
+  this.socket=ws;this.world=world;this.id=id;this.names=names
+  this.connecting=false;this.online=true
+  if(error)this.feedback(error)
+ }
  mode=gameMode(location)
  vpn=this.mode.vpn
  lab=this.mode.lab
@@ -56,16 +71,26 @@ export class Session {
   }
  }
  update(i:Input){
+  if(this.cloud){
+   if(!this.online)return
+   if(!i.x&&!i.z&&this.me.yaw===i.yaw%(2*Math.PI)&&this.me.pitch===i.pitch){tick(this.world);return}
+  }
   apply(this.world,this.id,{kind:'move',input:i});tick(this.world)
   if(this.online){
    this.pending.push(i);this.out.push({kind:'move',input:i})
    if(this.pending.length>180)this.socket?.close()
   }
  }
- flush(){if(this.out.length&&this.socket?.readyState===1)this.socket.send(JSON.stringify(this.out.splice(0)))}
+ flush(force=false){
+  if(!this.out.length||this.socket?.readyState!==1)return
+  const now=performance.now()
+  if(this.cloud&&!force&&now-this.lastFlush<110)return
+  this.socket.send(JSON.stringify(this.out.splice(0)))
+  this.lastFlush=now
+ }
  send(a:Service|Op|WireOp|SwitchAction|{kind:'door',revision:number}){
   if(this.connecting)return this.feedback('Подключение к мастерской…')
-  if(this.online){this.out.push(a);this.flush();return}
+  if(this.online){this.out.push(a);this.flush(true);return}
   const rev=this.world.rev
   const error=apply(this.world,this.id,a)
   if(error)this.feedback(error)

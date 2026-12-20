@@ -1,4 +1,4 @@
-// Only our Node room accepts invitations. A static host must never attempt a socket.
+// The static site starts offline. Cloud rooms are an explicit opt-in.
 export function gameMode({protocol,port,search,hash}:Pick<Location,'protocol'|'port'|'search'|'hash'>){
  const http=protocol==='http:'
  const vpn=http&&search.startsWith('?join=')

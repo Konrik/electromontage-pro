@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Электромонтаж PRO 1.0 • Мастерская 01</title>
+<title>Электромонтаж PRO 1.1 • Мастерская 01</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#16212a;color:white;font:15px "Segoe UI",Arial,sans-serif;user-select:none;--accent:#ff862c}
 canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
@@ -44,8 +44,9 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
 <div id="hud">
 <header>
 <div class="bar"><div class="logo"><svg viewBox="0 0 24 24" fill="currentColor"><path style="fill:currentColor;stroke:none" d="M12 1H21L13 10H20L4 24L10 13H3Z"/></svg></div>
-<div><strong>ЭЛЕКТРОМОНТАЖ <em>PRO</em></strong><small>МАСТЕРСКАЯ 01　 /　 V1.0</small></div></div>
+<div><strong>ЭЛЕКТРОМОНТАЖ <em>PRO</em></strong><small>МАСТЕРСКАЯ 01　 /　 V1.1</small></div></div>
 <nav>
+<button id="together" hidden title="Играть вместе (C)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M15 5a3 3 0 0 1 0 6m2 2c3 0 5 2 5 5v2"/></svg><span>Играть вместе</span><kbd>C</kbd></button>
 <button id="bag" title="Инвентарь (Tab)" aria-label="Инвентарь"><svg viewBox="0 0 24 24"><path d="M8 7V4h8v3M3 8h18v12H3zM3 12h18M8 11v3m8-3v3"/></svg><span id="bagCount">0</span></button>
 <button id="sound" title="Включить звук" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="m17 10 5 5m0-5-5 5"/></svg></button>
 <button id="fs" title="Полный экран (F)" aria-label="Полный экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
@@ -66,6 +67,27 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
 <div class="pair"><kbd>E</kbd>Действие</div>
 <div class="pair extra"><kbd>Esc</kbd>Меню</div>
 </div></div>
+<dialog id="lobby" aria-labelledby="roomTitle">
+ <div class="row"><small>МАСТЕРСКАЯ 01　 /　 ОНЛАЙН</small><button id="roomClose" aria-label="Закрыть окно комнаты">✕</button></div>
+ <h1 id="roomTitle">Играть вместе</h1>
+ <form id="roomForm">
+  <p>До 4 игроков. У каждой комнаты свой щит и журнал. Личная сборка останется в браузере.</p>
+  <label>Твой ник<input id="nickname" autocomplete="off" maxlength="18" placeholder="Например, Мастер" required></label>
+  <button class="cta" id="createRoom" type="button">Создать комнату</button>
+  <hr>
+  <label>Код от друга<input id="roomInput" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" maxlength="180"></label>
+  <div class="row"><button id="lastRoom" type="button" hidden>Последняя комната</button><button type="submit" id="joinRoom">Войти</button></div>
+ </form>
+ <section id="roomInfo" hidden>
+  <div class="row" id="invitation"><b id="roomCode"></b><button id="invite">Копировать ссылку</button></div>
+  <small>ДОСТУП ПО КОДУ ИЛИ ССЫЛКЕ</small>
+  <div id="team"></div>
+  <div id="chat" role="log" aria-label="Чат комнаты"></div>
+  <form id="chatForm"><input id="chatText" aria-label="Сообщение" maxlength="200" autocomplete="off" placeholder="Сообщение команде"><button>Отправить</button></form>
+ </section>
+ <p id="network" role="status"></p>
+ <div class="row" id="roomActions" hidden><button id="exitRoom">Выйти из комнаты</button><button class="cta" id="playRoom">В мастерскую</button></div>
+</dialog>
 <div id="pause" hidden><div class="card">
 <div class="row"><h1>Меню</h1><button id="close" aria-label="Закрыть">✕</button></div>
 <small id="mode"></small>
@@ -86,6 +108,7 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
   <button id="leave" title="Вернуться в цех (Esc)"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>В цех</button>
   <div class="stationTitle"><small id="overline"></small><h1 id="screenTitle"></h1></div>
   <div id="buildTabs" hidden><button id="partsTab">Монтаж</button><button id="wireTab">Проводка</button><button id="testTab">Испытания</button></div>
+  <button id="teamChat" hidden title="Чат комнаты (C)">Чат</button>
   <button id="bookStation" aria-label="Журнал работ" title="Журнал работ (J)"><svg viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 12h8M8 16h5"/></svg><span>Журнал</span><kbd>J</kbd></button>
   <div id="summary"><span id="summaryTitle"></span><strong id="summaryCount"></strong><div class="meter"><i id="progressBar"></i></div></div>
  </div>
