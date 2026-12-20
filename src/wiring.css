@@ -1,0 +1,110 @@
+#quick{position:absolute;top:calc(3% + 164px);left:2%;border:1px solid #ffffff36;gap:11px;background:#101b23ed;padding:0 15px;height:40px;font-size:14px}
+#quick svg{color:var(--accent);width:19px}
+#quick kbd{font-size:11px;margin-left:auto}
+#toolSound{border:1px solid #ffffff24;background:#ffffff06;width:34px;min-width:34px;height:34px}
+#toolSound svg{width:18px}
+#toolSound:hover{background:#ffffff14}
+#toolSound[aria-pressed=true]{color:var(--accent)}
+#controls{flex:1}
+#quick:hover{background:#263746}
+#partAside,#wireAside{display:flex;flex-direction:column;flex:1;gap:14px}
+#buildTabs{display:flex;gap:3px;padding:4px;background:#08121b;border-radius:9px;border:1px solid #ffffff1a}
+#buildTabs button{padding:0 17px;font-size:14px;height:34px;color:#b1bfcb}
+#buildTabs .active{background:#324353;color:white;box-shadow:0 2px 6px #0003}
+#buildTabs .ready{color:var(--accent)}
+#wireAside{gap:12px}
+#jobs{display:grid;gap:5px}
+#jobs button{display:grid;grid-template-columns:9px minmax(36px,auto) 1fr 18px;gap:10px;font-size:13px;font-weight:600;background:#1a2936;padding:0 12px;text-align:left;border:1px solid #ffffff13;height:39px}
+#jobs b{color:#c3d2e0;font-size:13px;font-weight:500;white-space:nowrap;letter-spacing:-.3px}
+#jobs button:hover{background:#213446}
+#jobs i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px #ffffff42}
+#jobs button.active{border-color:var(--accent);background:#ff862c13}
+#jobs .active b{color:#fff}
+#jobs em{font-size:12px;text-align:right}
+#jobs .complete em{color:var(--green);font-size:16px}
+#jobs .missing{opacity:.55}
+#wireSettings{padding:14px 0;border-block:1px solid var(--line);display:grid;gap:12px}
+#length{color:white;font-size:14px;font-variant-numeric:tabular-nums}
+#colors{display:flex;justify-content:space-between;padding:1px 5px}
+#colors button{height:clamp(17px,1.58vw,24px);width:clamp(17px,1.58vw,24px);min-width:0;border-radius:50%;border:1px solid #ffffff30;box-shadow:inset 0 3px 4px #ffffff15,inset 0 -3px 4px #0003}
+#colors button[aria-pressed=true]{outline:2px solid white;outline-offset:3px}
+#colors button:disabled:not([aria-pressed=true]){opacity:.31}
+#colors button[aria-pressed=true]:disabled{opacity:1}
+#fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#fields label{font-size:12px;color:#b3c2d0}
+#fields input,#fields select{display:block;width:100%;margin-top:5px;height:35px;padding:0 10px;font:600 14px 'Segoe UI',sans-serif;color:white;background:#0e1923;border:1px solid #ffffff26;border-radius:6px;user-select:text;outline-color:var(--accent);opacity:1}
+#ends{display:grid;gap:6px}
+#ends>div{display:flex;align-items:center;font-size:12px;gap:9px;color:#c1cfda;min-height:28px}
+#ends b{font-size:12px;color:white;font-weight:600}
+#ends .endState{margin-left:auto;text-align:right;min-width:68px}
+#ends .tip{position:relative;display:block;width:60px;height:10px;margin-left:auto;border-radius:4px 1px 1px 4px;background:linear-gradient(#0003,#fff5 27%,transparent 50%,#0007),var(--jacket);box-shadow:1px 3px 4px #07121891}
+#ends .tip:not(.tip0){width:34px;margin-right:26px}
+#ends .tip em{position:absolute;top:2px;left:100%;height:6px;border-radius:0 2px 2px 0}
+#ends .tip1 em{width:25px;background:repeating-linear-gradient(163deg,transparent 0 2px,#85371885 2px 3px),linear-gradient(#fc9c59,#ffe0af 34%,#bf6025 70%,#643212)}
+#ends .tip2 em,#ends .tip3 em{width:26px;background:linear-gradient(#728796,#fff 30%,#b1c8d3 65%,#52697c)}
+#ends .tip2:after,#ends .tip3:after{content:'';position:absolute;right:-8px;top:-2px;height:14px;width:10px;background:linear-gradient(#ccdbe1,#fff 30%,#d1d1cb 65%,#7d939a);border-radius:1px 4px 4px 1px}
+#ends .tip3 em:after{content:'';position:absolute;right:-2px;top:-5px;width:15px;height:15px;border-radius:50%;background:linear-gradient(45deg,transparent 44%,#43596a 46% 54%,transparent 56%),linear-gradient(-45deg,transparent 44%,#43596a 46% 54%,transparent 56%),linear-gradient(145deg,#fff,#859bac);border:1px solid #607884;box-shadow:0 0 0 2px #09151f}
+#ends i{font-style:normal;border-radius:5px;background:#273c4d;color:#eef6fa;font-weight:700;width:23px;height:23px;display:grid;place-items:center}
+#ends div.secure i{color:#071e17;background:var(--green)}
+#ends .secure .endState{color:var(--green)}
+#draftBtns{display:flex;gap:7px}
+#draftBtns button,#wireAside button.sub,#nextWire{font-size:13px;flex:1;max-height:40px;min-height:35px}
+#wireAside #discard,#wireAside #nextWire{flex:none}
+#modelNote{text-align:center;font-size:11px;color:#92a6b8;margin-top:auto}
+#toolDock{display:flex;justify-content:center;gap:6px;padding:8px 10px 0}
+#toolDock button{height:72px;flex:1;max-width:126px;min-width:0;gap:1px;padding:1px 3px 5px;flex-direction:column;position:relative;background:#1b2b39;border:1px solid #ffffff1e;font-size:12px;font-weight:600}
+#toolDock img{width:73px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 3px #0004)}
+#toolDock kbd{position:absolute;left:5px;top:5px;font-size:10px;min-width:15px;height:17px;border:none;padding:0 3px}
+#toolDock .suggested:after{content:'';position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:#ff9b48;box-shadow:0 0 6px #ff852465}
+#toolDock button:hover{background:#2c3d4b}
+#toolDock button[aria-pressed=true]{background:#e876201c;color:#ffad6b;border-color:#ff8a30}
+#toolDock.fasteners button{height:46px;max-width:187px;flex-direction:row;padding:0 10px;gap:5px}
+#toolDock.fasteners img{height:40px;width:55px}
+#toolDock.fasteners kbd{position:static}
+#toolDock.fasteners .suggested:after{display:none}
+#wiring{position:absolute;inset:0;touch-action:none;cursor:crosshair;overflow:hidden}
+#wiring .guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none}
+#wiring button{position:absolute;min-width:0;transform:translate(-50%,-50%);padding:0}
+#holdRing{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:conic-gradient(#63ffbd var(--sweep,0deg),#091820ab 0);mask:radial-gradient(transparent 54%,black 55%)}
+.socket{border-radius:50%;background:#102131d9;border:2px solid #f3fbff;color:white;font-size:12px;line-height:1;font-weight:700;width:25px;height:25px;z-index:3;box-shadow:0 2px 6px #0004}
+.socket.next{background:#ff8c30;border-color:#ffe8ce;color:#15232d;box-shadow:0 0 0 4px #f6802f54,0 1px 5px #0009}
+.socket.secured{color:#09211a;background:#63dfb2;border-color:#eeffff}
+.socket:hover{outline:2px solid #f9f8f2;outline-offset:3px}
+#station .bend{width:13px;height:13px;border:2px solid white;background:#1f303e;border-radius:50%;cursor:move;z-index:2;box-shadow:0 0 2px #122232}
+#station .bend:hover{background:var(--accent)}
+#station .badge{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-size:11px;line-height:16px;font-weight:700;color:white;padding:0 4px;white-space:nowrap;background:#23374be8;border-radius:3px}
+#station .routeLabel{background:#fffaf0;color:#14202b;border-radius:2px;box-shadow:1px 1px 3px #18233085;font-size:10px}
+#station .working{cursor:crosshair}
+#station .working:hover{outline:2px solid #25aa73;background:#68efbd25}
+#station.wireMode #instruction{min-height:74px}
+#station.wireMode #taskTitle{color:#fff}
+#station.wireMode #taskHelp{font-size:13px}
+#station.wireMode #toolrow{padding-block:7px}
+#station.wireMode .stage{background:radial-gradient(#879ca420 1px,transparent 1px) 0 0/19px 19px,#0d1821}
+@media(max-height:760px){
+ #wireAside{gap:9px}#jobs button{height:34px}#wireSettings{padding:10px 0;gap:9px}
+ #toolDock button{height:63px;font-size:11px}#toolDock img{height:39px;width:60px}
+ #station.wireMode #instruction{min-height:64px;padding-block:9px}
+ .socket{width:22px;height:22px;font-size:11px}
+}
+@media(max-width:1020px){
+ .stationHead{gap:12px}#buildTabs button{padding:0 11px}#station h1{font-size:19px}
+ #summary{width:172px}#summaryTitle{font-size:12px}
+ #jobs button{padding:0 7px;gap:6px}#jobs b{font-size:12px}
+ #toolDock button{font-size:11px}#toolDock kbd{font-size:9px;min-width:12px;height:14px}
+}
+@media(max-width:850px){
+ #quick{top:calc(3% + 132px);height:34px;font-size:12px}
+ #station .stationHead{padding:0 10px;gap:8px}#station .stationTitle{padding-left:9px}
+ #station h1{font-size:15px}#station #overline{font-size:9px}
+ #summaryTitle{display:none}#summary{display:block;width:66px}
+ #toolDock{flex-wrap:wrap;gap:4px}#toolDock button{min-width:65px;font-size:10px}#toolDock img{width:49px}
+ #ends>div{gap:4px}#ends b{font-size:11px}
+}
+@media(max-height:620px){
+ #toolDock button{height:40px;flex-direction:row}#toolDock img{width:35px}#toolDock kbd{display:none}
+ #station .stationHead{min-height:51px}
+ #wireAside{gap:6px}#jobs button{height:29px}#jobs{gap:3px}#modelNote{display:none}
+}
+@media(max-width:940px){#ends .tip{transform-origin:right;transform:scale(.75)}#ends .endState{min-width:auto}#ends>div{gap:4px}}
+@media(max-width:660px){#ends .tip{display:none}#toolSound{display:none}}

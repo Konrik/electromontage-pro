@@ -1,0 +1,24 @@
+{
+  "name": "electromontage-pro",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node test.mjs",
+    "pages": "node scripts/pages.mjs",
+    "branch": "node scripts/branch.mjs",
+    "build": "tsc && node build.mjs",
+    "start": "node room.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "description": "",
+  "dependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.180.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.25.12",
+    "three": "^0.180.0",
+    "typescript": "^5.9.3",
+    "ws": "^8.23.4"
+  }
+}

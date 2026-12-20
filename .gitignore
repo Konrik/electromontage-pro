@@ -1,0 +1,34 @@
+# Build and local dependencies
+node_modules/
+Workshop.html
+room.cjs
+_site/
+dist/
+coverage/
+*.tsbuildinfo
+*.zip
+# Private game data and temporary files
+assembly*.json
+radmin*.json
+*.save
+*.tmp
+*.bak
+*.log
+saves/
+# Local configuration and credentials
+.env
+.env.*
+.npmrc
+*.key
+*.pem
+*.pfx
+*.token
+*.local
+*.local.*
+.ssh/
+.codex/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

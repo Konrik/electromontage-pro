@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Электромонтаж PRO 1.0 • Мастерская 01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#16212a;color:white;font:15px "Segoe UI",Arial,sans-serif;user-select:none;--accent:#ff862c}
+canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
+#hud{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,#01081138)}
+.bar,nav,.keys,.pair,header,button,.status,#target,.row{display:flex;align-items:center}
+.bar,nav,.keys,.status,#target,.card{background:rgba(15,23,30,.9);box-shadow:0 4px 18px #04142227;border:1px solid #ffffff26;border-radius:10px;backdrop-filter:blur(8px)}
+header{position:absolute;left:2%;right:2%;top:3%;justify-content:space-between}
+.bar{padding:9px 16px 9px 10px;gap:12px}
+.logo{display:grid;place-items:center;background:var(--accent);border-radius:6px;color:#151f27;width:38px;height:38px}
+.logo svg{width:26px;height:26px}
+strong{font:bold 17px 'Arial Narrow',Arial;letter-spacing:-.25px}em{color:var(--accent);font-style:normal}small{display:block;font:600 10px 'Segoe UI',sans-serif;color:#c3cfd5;letter-spacing:1.75px;margin-top:3px}
+nav{padding:4px;gap:3px;pointer-events:auto}
+button{color:white;background:transparent;border:0;border-radius:6px;cursor:pointer;justify-content:center;height:39px;min-width:40px;font:600 15px 'Segoe UI',Arial;transition:background .15s}
+button:hover{background:#ffffff20}button:active{background:#ffffff38}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#dot{position:absolute;top:50%;left:50%;width:7px;height:7px;background:white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 2px 1px #000b}
+.keys,#target,#notice{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.keys{bottom:4%;padding:11px 18px;gap:22px;font-size:14px;font-weight:500}
+.pair{gap:9px}kbd{display:inline-grid;place-items:center;border:1px solid #ffffff50;border-bottom-width:2px;background:#ffffff14;border-radius:4px;min-width:23px;padding:0 4px;height:24px;font:600 13px 'Segoe UI',Arial;margin:0 1px}
+.keys svg{color:var(--accent)}
+#target{top:60%;padding:10px 15px;gap:10px;font-weight:600}
+#target kbd,.cta{background:var(--accent);color:#15202a;border:0}.cta:hover{background:#ffa251}
+#notice{bottom:15%;text-shadow:0 1px 5px #000;font-weight:600}
+.status{position:absolute;right:2%;top:calc(3% + 59px);padding:6px 12px;font-size:13px;gap:8px}
+.status:before{content:'';width:7px;height:7px;background:#58e9ae;border-radius:50%}
+[hidden]{display:none!important}
+#pause,#loading{position:fixed;inset:0;display:grid;place-items:center;background:#07101880;backdrop-filter:blur(5px)}
+.card{max-height:94vh;overflow:auto}#quality{color:white;background:#223644;padding:6px;border-radius:5px;border:1px solid #526270}.card{max-width:92vw;width:390px;padding:27px;background:#15202aee}
+.row{justify-content:space-between;gap:10px;margin-bottom:16px}
+h1{font-size:26px;margin:0}p{line-height:1.5;color:#cad3d9}
+input{accent-color:var(--accent);width:125px}
+.cta{width:100%;margin-top:24px;height:45px}
+#reset{width:100%;margin-top:10px;border:1px solid #ffffff35}
+hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
+#loading{z-index:9;white-space:pre-line;text-align:center;padding:8vw}
+@media(max-width:850px){.keys{font-size:12px;gap:11px;padding:9px}.bar{transform:scale(.84);transform-origin:left top}nav{transform:scale(.84);transform-origin:right top}kbd{min-width:17px;font-size:11px}.extra{display:none}}
+/*STYLES*/
+</style></head>
+<body>
+<canvas id="view" aria-label="Трёхмерная мастерская"></canvas>
+<div id="hud">
+<header>
+<div class="bar"><div class="logo"><svg viewBox="0 0 24 24" fill="currentColor"><path style="fill:currentColor;stroke:none" d="M12 1H21L13 10H20L4 24L10 13H3Z"/></svg></div>
+<div><strong>ЭЛЕКТРОМОНТАЖ <em>PRO</em></strong><small>МАСТЕРСКАЯ 01　 /　 V1.0</small></div></div>
+<nav>
+<button id="bag" title="Инвентарь (Tab)" aria-label="Инвентарь"><svg viewBox="0 0 24 24"><path d="M8 7V4h8v3M3 8h18v12H3zM3 12h18M8 11v3m8-3v3"/></svg><span id="bagCount">0</span></button>
+<button id="sound" title="Включить звук" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="m17 10 5 5m0-5-5 5"/></svg></button>
+<button id="fs" title="Полный экран (F)" aria-label="Полный экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+<button id="menu" title="Меню (Esc)" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</nav></header>
+<div id="dot"></div><div class="status" hidden id="peers"></div>
+<section id="quest"><div class="qrow"><small id="taskName">СБОРКА ЩР-01</small><span id="taskCount"></span></div><div class="meter"><i id="taskBar"></i></div><button id="travel"><kbd>G</kbd><span id="goal"></span><span class="arr">›</span></button></section>
+<button id="bookOpen" aria-label="Журнал работ"><svg viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 12h8M8 16h5"/></svg><span id="bookTitle">Журнал работ</span><kbd>J</kbd></button>
+<button id="quick"><svg viewBox="0 0 24 24"><path d="M5 5h10a4 4 0 1 1 0 8H8a3 3 0 1 0 0 6h11M3 3v4m18 10v4"/></svg><span id="quickLabel">Практика проводки</span><kbd>P</kbd></button>
+<button id="testQuick"><svg viewBox="0 0 24 24"><path d="M3 17a10 10 0 1 1 18 0M12 15l5-6M5 20h14"/><circle cx="12" cy="15" r="1.7"/></svg>Испытания<kbd>T</kbd></button>
+<button id="beacon" hidden title="Подойти"><span></span></button>
+<div id="target" hidden><button id="use"><kbd>E</kbd><span id="action"></span></button><button id="shut" hidden><kbd>R</kbd>Закрыть</button></div>
+<button id="held" hidden></button>
+<div class="keys" id="keys">
+<div class="pair"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Ходьба</div>
+<div class="pair"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 3v6"/></svg><span id="mouse">Клик для обзора</span></div>
+<div class="pair"><kbd>Tab</kbd>Инвентарь</div>
+<div class="pair"><kbd>E</kbd>Действие</div>
+<div class="pair extra"><kbd>Esc</kbd>Меню</div>
+</div></div>
+<div id="pause" hidden><div class="card">
+<div class="row"><h1>Меню</h1><button id="close" aria-label="Закрыть">✕</button></div>
+<small id="mode"></small>
+<p>Забери детали на левом верстаке. Перед ЩР-01 нажми <kbd>E</kbd>, чтобы открыть дверь, и ещё раз для монтажа. <kbd>R</kbd> закрывает шкаф.</p>
+<p id="contextHelp"><kbd>T</kbd> открывает стенд с мультиметром. <kbd>P</kbd> открывает отдельную практику на собранном щите. В шкафу переключай монтаж и проводку клавишей <kbd>V</kbd>. Для работы инструментом удерживай левую кнопку на отмеченной точке.</p>
+<hr>
+<label class="row">Графика<select id="quality"><option value="high">Детальная</option><option value="fast">Облегчённая</option></select></label>
+<label class="row">Ночная смена<input id="night" type="checkbox" style="width:auto"></label>
+<label class="row">Чувствительность<input id="speed" type="range" min="20" max="200" value="90"></label>
+<label class="row">Подсказки по клавишам<input id="help" type="checkbox" checked style="width:auto"></label>
+<p>G — подойти к цели, Tab — инвентарь. Цифры 1–5 — взять в руку, 0 — убрать. Shift — бег. Стрелки или зажатая ЛКМ — осмотр. J — журнал, F2 — скрыть интерфейс.</p>
+<button class="cta" id="resume">Вернуться в мастерскую</button>
+<button id="reset">Вернуть камеру на старт</button>
+<button id="switchMode" title="У каждой мастерской своё сохранение. Детали из инвентаря вернутся на верстак."></button>
+</div></div>
+<section id="station" hidden aria-label="Рабочее место">
+ <div class="stationHead">
+  <button id="leave" title="Вернуться в цех (Esc)"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>В цех</button>
+  <div class="stationTitle"><small id="overline"></small><h1 id="screenTitle"></h1></div>
+  <div id="buildTabs" hidden><button id="partsTab">Монтаж</button><button id="wireTab">Проводка</button><button id="testTab">Испытания</button></div>
+  <button id="bookStation" aria-label="Журнал работ" title="Журнал работ (J)"><svg viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 12h8M8 16h5"/></svg><span>Журнал</span><kbd>J</kbd></button>
+  <div id="summary"><span id="summaryTitle"></span><strong id="summaryCount"></strong><div class="meter"><i id="progressBar"></i></div></div>
+ </div>
+ <div class="columns">
+  <aside>
+   <div id="meterAside" hidden></div>
+   <div id="wireAside" hidden>
+    <div class="listTitle"><small>СОЕДИНЕНИЯ</small><span id="wireCount"></span></div>
+    <div id="jobs"></div>
+    <div id="wireSettings">
+     <div class="listTitle"><small>ПРОВОД</small><span id="length">0 мм</span></div>
+     <div id="colors"></div>
+     <div id="fields"><label>Сечение, мм²<select id="section"></select></label><label>Маркировка<input id="mark" maxlength="8" autocomplete="off" spellcheck="false"></label></div>
+    </div>
+    <label id="endChoice">Куда подключить Б<select id="toPort"></select></label>
+    <div id="ends"></div>
+    <div id="draftBtns"><button class="sub" id="undo">Шаг назад</button><button class="sub" id="restart">Сбросить</button></div>
+    <button class="sub" id="discard">Снять провод</button>
+    <button class="cta" id="nextWire">Следующий провод</button>
+    <div id="modelNote">Изменения доступны при снятом питании</div>
+   </div>
+   <div id="partAside">
+   <div class="listTitle"><small id="listTitle"></small><span id="listSide"></span></div>
+   <div id="items"></div>
+   <div id="sideActions">
+    <button id="takeAll" class="cta">Забрать весь комплект</button>
+    <button id="returnAll" class="sub">Вернуть всё</button>
+    <button id="route" class="cta"></button>
+    <button id="remove" class="sub"><svg viewBox="0 0 24 24"><path d="m3 15 11-11 7 7-9 9H8zM8 10l7 7M12 20h9"/></svg>Демонтаж</button>
+   </div>
+   </div>
+  </aside>
+  <div class="stage">
+   <div id="instruction"><div><b id="taskTitle"></b><span id="taskHelp"></span></div><button id="scheme" class="sub">Чертёж</button></div>
+   <div id="viewport"><canvas id="studio" aria-label="Осмотр детали и монтажная панель"></canvas><div id="places"></div><div id="wiring" hidden></div><div id="terminals" hidden></div><div id="holdRing" hidden></div><div id="floating"></div></div>
+   <div id="testBar" hidden></div>
+   <div id="toolDock" hidden></div>
+   <div id="toolrow"><button id="toolSound" aria-label="Звук инструментов" title="Включить звук"></button><span id="controls"></span><div class="zoom"><button id="minus" aria-label="Отдалить">−</button><button id="scale" title="Сбросить вид">100%</button><button id="plus" aria-label="Приблизить">+</button></div></div>
+   <div id="detail"><div><small id="code"></small><h2 id="partName"></h2><p id="description"></p></div><div id="partActions"><button id="take" class="cta"></button><button id="put" class="sub">Вернуть 1 шт.</button></div></div>
+  </div>
+ </div>
+</section>
+<svg id="probeCords" hidden></svg>
+<dialog id="journal" aria-label="Журнал работ"></dialog>
+<div id="notice" role="status"></div>
+<div id="loading">Загружаю мастерскую…</div>
+<script>window.onerror=function(m){const l=document.getElementById('loading');l.hidden=false;l.textContent='Не удалось запустить 3D. Проверь аппаратное ускорение и поддержку WebGL 2 в браузере.\n'+m}</script>
+<script>/*BUNDLE*/</script></body></html>

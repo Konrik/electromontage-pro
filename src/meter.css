@@ -1,0 +1,123 @@
+
+.legacyRoom{position:fixed;inset:auto 0 0;text-align:center;display:block;background:#ffb456;color:#14202b;padding:8px;font-weight:600}
+#testQuick,#quick{position:absolute;left:2%;width:263px;justify-content:flex-start;gap:10px;padding:0 14px;border:1px solid #ffffff36;border-radius:8px;background:#101b23ed;height:40px;font-size:14px}
+#testQuick{top:calc(3% + 212px)}
+#testQuick svg{color:var(--accent);width:19px}
+#testQuick kbd{margin-left:auto;font-size:11px}
+#testQuick:hover{background:#2d3c4a}
+#endChoice,#exerciseBox label{font-size:12px;color:#b3c2d0;flex:1;min-width:0}
+#endChoice select,#exerciseBox select{display:block;width:100%;border:1px solid #ffffff24;background:#0c1823;color:#fff;font:600 13px 'Segoe UI',sans-serif;height:35px;padding:0 8px;border-radius:6px;margin-top:4px;cursor:pointer}
+#endChoice select.different{border-color:#fcad54}
+#station .otherPort{height:18px;width:18px;min-width:0;border-radius:50%;background:#153c56c9;border:1px solid #ccedff;font:600 14px/1 Arial}
+#station .otherPort:hover{background:#1075a1;outline:2px solid white}
+#station.testing .stage{background:radial-gradient(#879ca421 1px,transparent 1px) 0 0/19px 19px,radial-gradient(ellipse at 50% 45%,#233542,#0d1821)}
+#station.testing #instruction{min-height:82px;padding-block:10px}
+#instruction[data-status=fault]{background:#a7302129}
+#instruction[data-status=fault] #taskTitle{color:#ff8e76}
+#instruction[data-status=good] #taskTitle{color:#6aefb8}
+#instruction[data-status=warn] #taskTitle{color:#ffbc73}
+#station.testing #taskHelp{font-size:13px}
+#station.testing #buildTabs .ready:disabled{color:#a5b7c4}
+#feed{padding:0 18px;gap:9px;background:var(--accent);height:42px;color:#14202b;font-weight:700;font-size:14px;white-space:nowrap}
+#feed:before{content:'';width:12px;height:20px;clip-path:polygon(51% 0,100% 0,60% 39%,94% 39%,10% 100%,35% 53%,4% 53%);background:currentColor}
+#feed.onAir{background:#c23b2c;color:white}
+#feed:hover{filter:brightness(1.13)}
+#meterAside{display:flex;flex-direction:column;gap:clamp(9px,1.6vh,19px);min-width:0;flex:1}
+#exerciseBox{display:flex;align-items:flex-end;gap:7px}
+#station #reloadExercise{font-size:20px;height:35px}
+#confirmCase{background:#f78c2314;border:1px solid #e9a16a6b;border-radius:7px;padding:10px 8px;font-size:13px}
+#confirmCase button{display:inline-flex;height:30px;color:#ffba71;margin-top:3px}
+#confirmCase span{display:block}
+#openLab{font-size:13px}
+#sourceState.powered{color:#ffaf52}#sourceState{font-size:10px;color:#98aebe;letter-spacing:1px}
+#dmm{width:min(100%,260px,30vh);align-self:center;padding:6px 9px 9px;position:relative;background:linear-gradient(100deg,#bf700b,#ffb612 12%,#ffc534 32%,#e38e10 98%);box-shadow:inset 2px 3px 3px #ffde74,inset -2px -3px 4px #75380a,0 14px 22px #02091088;border-radius:27px 27px 20px 20px;flex:none}
+#dmm:before,#dmm:after{content:'';position:absolute;top:18%;bottom:14%;width:7px;border-radius:4px;background:repeating-linear-gradient(0deg,#ca800f 0 5px,#ffbf39 6px 10px);box-shadow:inset 1px 1px 2px #ffd97a;left:0}
+#dmm:after{left:auto;right:0}
+.rubber{background:linear-gradient(110deg,#48515b,#212832 58%,#38424b);border-radius:21px 21px 17px 17px;box-shadow:inset 0 2px 4px #83919a,inset 0 -3px 3px #090b10,1px 1px 2px #fbdd87;padding:6% 7% 5%}
+.dmmBrand,#lcdHeader,.dmmKeys,#ports,.selector,#tipList,#pilot,#breakers,#testBar{display:flex;align-items:center;justify-content:space-between}
+.dmmBrand{margin:0 4% 5%}
+.dmmBrand b{color:#ffbd14;font:bold italic 15px Arial;letter-spacing:-.4px}
+.dmmBrand i{color:white}
+#dmm .dmmBrand small{letter-spacing:1.1px;color:#dde3e7;font:bold 9px Arial;margin:0}
+#lcd{padding:4% 6% 5%;background:linear-gradient(130deg,#cbddc8,#b7cab2 58%,#aabca7);border:5px solid #101720;border-radius:8px;box-shadow:inset 2px 3px 6px #132b2766,0 1px 2px #69727b;color:#162822}
+#lcd.locked{background:#f9be79}
+#lcdHeader{font:bold 10px Consolas,monospace;height:12px;letter-spacing:1px}
+#lcdHeader strong{font:700 13px Consolas,monospace}
+#lcdInfo{font-weight:600;font-size:10px;letter-spacing:-.22px;text-align:center;line-height:1.15;min-height:11px}
+#number{display:block;width:100%;padding:3% 0}
+#number svg{width:100%;height:auto;display:block;fill:currentColor;stroke:none}
+.dmmKeys{gap:6%;margin:8% 2% 7%}
+.dmmKeys button{min-width:0;width:30%;padding:0;height:24px;font:700 10px Arial;border-radius:6px;background:linear-gradient(#5b6673,#36404d);box-shadow:0 3px 1px #0a1019,inset 0 1px 1px #929ca4;color:white}
+.dmmKeys button[aria-pressed=true]{background:#ffbd25;color:#15212b;box-shadow:0 1px 1px #0a1019,inset 1px 1px 2px #fff7bd}
+.selector{margin:0 7%;font:700 13px Arial}
+.selector b{width:20%;text-align:center;color:#e4eaf0}
+#selector{width:55%;aspect-ratio:1;height:auto;padding:0;position:relative;transition:transform .18s;border-radius:50%;background:repeating-conic-gradient(#212832 0 4deg,#495561 5deg 9deg);box-shadow:0 0 0 3px #10171e,0 0 0 5px #828b9033}
+#selector:before{content:'';position:absolute;inset:8%;border-radius:100%;background:linear-gradient(#56616d,#1a222b);box-shadow:inset 0 2px 1px #737a86}
+#selector i{width:30%;height:95%;border-radius:8px;background:linear-gradient(90deg,#18232b,#5a616a 40%,#343c47);box-shadow:1px 1px 2px #080c10;position:relative}
+#selector i:after{content:'';width:28%;height:24%;background:#ffc333;position:absolute;left:36%;top:3%;border-radius:2px}
+#ports{justify-content:space-around;margin-top:4%}
+#ports button{height:auto;gap:4px;flex-direction:column;font:700 11px Arial;color:#e6edf1;padding:3px 10px}
+#ports i,#tipList i{display:block;background:#1b232b;border:2px solid #768391;border-radius:50%;box-shadow:0 0 0 2px #121a23,inset 1px 2px 3px #030911;width:22px;height:22px}
+#ports #jack1 i,#tipList #tip1 i{background:#eb3529;border-color:#ff7866;box-shadow:0 0 0 2px #75180d,inset 1px 2px 3px #7e0c03}
+#ports button{cursor:grab;touch-action:none}
+#tipList{margin-top:9px;gap:6px;z-index:3;position:relative;flex-wrap:wrap}
+#tipList button{border-radius:7px;border:1px solid #ffffff25;display:grid;grid-template-columns:16px 1fr;grid-template-rows:auto auto;padding:5px 7px;gap:1px 5px;text-align:left;font-size:12px;flex:1;min-width:87px;height:49px;background:#192835}
+#tipList button[aria-pressed=true]{border-color:var(--accent);background:#362d25}
+#tipList i{width:11px;height:11px;grid-row:span 2}
+#tipList small{font-size:10px;letter-spacing:.65px;margin:0}
+#meterHint{color:#bbcad8;line-height:1.45;font-size:13px}
+.labDisclaimer{color:#8ca3b6;font-size:11px;text-align:center;margin-top:auto}
+#terminals{position:absolute;inset:0;touch-action:none;overflow:hidden}
+#terminals button{min-width:0;position:absolute;transform:translate(-50%,-50%);padding:0;line-height:1}
+#terminals .contact{height:var(--pin);width:var(--pin);border-radius:50%;border:2px solid #fff9ea;outline:1px solid #253c48;box-shadow:0 1px 4px #17253288;background:#21374726;cursor:crosshair}
+#terminals .contact:hover{outline:3px solid #ff912a}
+#terminals .contact.black{background:#101921;cursor:grab}
+#terminals .contact.red{background:#ec3d2c;cursor:grab}
+#terminals .contact.black.red{background:linear-gradient(90deg,#121821 50%,#ea4230 50%)}
+#terminals .contact span{position:absolute;top:calc(100% + 5px);font-size:clamp(9px,.85vw,12px);font-weight:650;background:#172637e8;padding:3px;border-radius:4px;white-space:nowrap;pointer-events:none}
+#terminals .contact.upper span{top:auto;bottom:calc(100% + 5px)}
+#terminals .leverPad{font:600 clamp(8px,.8vw,11px) Arial;color:white;background:#142331d9;height:calc(var(--pin) * 1.02);width:calc(var(--pin) * 1.22);min-width:18px;border-radius:3px}
+#terminals .leverPad:hover,#terminals .leverPad.tripped{background:#bc391d;outline:2px solid #ffe2aa}
+#probeCords{width:100%;height:100%;position:fixed;inset:0;pointer-events:none;z-index:2;filter:drop-shadow(1px 3px 2px #0004)}
+#testBar{margin:10px var(--pad) 2px;gap:12px;flex-wrap:wrap}
+#pilot,#breakers{gap:6px}
+#pilot span,#breakers button{display:flex;align-items:center;gap:6px;background:#1c2a37;border:1px solid #ffffff14;border-radius:6px;color:#d7e0e7;padding:0 11px;font-size:12px;height:36px}
+#pilot span i,#breakers button i{width:8px;height:8px;border-radius:50%;background:#40505f;box-shadow:0 0 0 2px #101820}
+#pilot .ok i,#breakers .closed i{background:#59e3b0;box-shadow:0 0 7px #5ee7a155}
+#pilot .warn i{background:#ffb749}
+#breakers .trip i{background:#f35439}
+#breakers button:hover{border-color:#ffa559}
+#breakers b{color:#fff}
+#pilot b{color:#a1b6c5}
+#station #releaseTrip{height:36px;padding:0 12px;color:var(--accent);font-size:12px}
+@media(max-width:1190px){
+ .stationHead{gap:14px}#station h1{font-size:19px}#buildTabs button{padding:0 11px}
+ #summary{width:166px}#station .stationTitle{padding-left:14px}
+ #breakers button,#pilot span{font-size:11px;gap:4px;padding:0 7px}#testBar{gap:7px}
+ #station.testing #taskHelp{font-size:12px}#feed{font-size:13px;padding:0 10px}
+}
+@media(max-width:980px){
+ #station .stationHead{gap:9px}#station .stationTitle{padding-left:9px}
+ #summaryTitle,#station #overline{display:none}#summary{display:block;width:66px}
+ #summary strong{font-size:13px}#buildTabs button{font-size:12px;padding:0 9px}
+ .legacyRoom{position:fixed;inset:auto 0 0;text-align:center;display:block;background:#ffb456;color:#14202b;padding:8px;font-weight:600}
+#testQuick,#quick{transform:scale(.84);transform-origin:left top}
+ #testQuick{top:calc(3% + 172px)}#quick{top:calc(3% + 132px)}
+ #testBar{justify-content:center}#station .stationHead h1{font-size:17px}
+ #breakers button,#pilot span{font-size:10px;padding:0 5px;height:31px}
+ #breakers i{display:none}
+}
+@media(max-height:830px){
+ #meterAside{gap:9px}#dmm{width:min(100%,213px,28vh)}#dmm .rubber{padding-block:5%}
+ #meterAside .labDisclaimer{display:none}#meterHint{font-size:12px}
+ #station.testing #instruction{min-height:70px}#station.testing #taskTitle{font-size:16px}
+ #station #testBar{margin-top:6px}#station #toolrow{padding-block:6px}
+ #wireAside{gap:8px}#jobs button{height:32px}#wireSettings{padding:8px 0;gap:8px}
+}
+@media(max-height:725px){
+ #meterAside{gap:7px}#station .stationHead{min-height:59px}#dmm{width:min(100%,193px,28vh)}
+ #meterAside #selector{width:44%}#tipList button{height:41px}
+ #lcdInfo{font-size:9px}#exerciseBox label{font-size:0}
+ #station.testing #instruction{min-height:61px}
+}
+@media(max-width:760px){#station .stationTitle{display:none}#summary{display:none}#station.testing .columns{grid-template-columns:195px 1fr}#feed{white-space:normal;min-width:100px;height:45px}#testBar{gap:3px}#buildTabs button{font-size:11px;padding:0 6px}}

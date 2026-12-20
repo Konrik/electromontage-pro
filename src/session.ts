@@ -1,0 +1,89 @@
+import {createWorld,join,walk,apply,tick,protocol,Input,Snapshot,Action} from './world'
+import {SwitchAction,scenario,cold,scenes} from './electric'
+import {Op} from './kit'
+import {gameMode} from './mode'
+import {restoreBook,saveBook,Service,ticket} from './orders'
+import {trainingKit,WireOp} from './wiring'
+// Local prediction uses the same fixed-step rules as the authoritative room.
+export class Session {
+ world=createWorld();id='local';online=false;socket?:WebSocket
+ pending:Input[]=[];out:Action[]=[]
+ feedback:(msg:string)=>void=()=>{}
+ connecting=false
+ mode=gameMode(location)
+ vpn=this.mode.vpn
+ lab=this.mode.lab
+ exercise=0
+ edited=false
+ practice=this.mode.practice
+ saveKey=this.lab?'test-1.0':this.practice?'practice-1.0':'assembly-1.0'
+ personal=this.mode.personal
+ get me(){return this.world.players[this.id]}
+ constructor(){
+  const me=join(this.world,this.id)
+  if(this.personal){
+   if(this.practice){
+    Object.assign(this.world,this.lab?scenario(0):trainingKit(),{open:true,door:2.06})
+    me.z=-1.23;me.pitch=-.175
+   }
+   try{
+    const raw=localStorage.getItem(this.saveKey)??localStorage.getItem(this.saveKey.replace('-1.0','07'))??(this.lab?null:this.practice?localStorage.getItem('practice05'):localStorage.getItem('assembly05')??localStorage.getItem('assembly03'))
+    if(raw){
+     const data=JSON.parse(raw)
+     restoreBook(this.world,data)
+     this.edited=!!data.edited
+     if(this.lab&&Number.isInteger(data.exercise)&&scenes[data.exercise])this.exercise=data.exercise
+    }
+   }catch{}
+   return
+  }
+  this.connecting=true
+  const ws=this.socket=new WebSocket('ws://'+location.host+'/workshop'+(this.vpn?location.search:''))
+  ws.onmessage=e=>{
+   const {version,id,world,error}:Snapshot&{error?:string}=JSON.parse(e.data)
+   if(version!==protocol)return ws.close()
+   if(error)return this.feedback(error)
+   const p=world.players[id]
+   this.pending=this.pending.filter(i=>i.seq>p.seq)
+   for(const i of this.pending)walk(p,i,world.door)
+   this.world=world;this.id=id;this.online=true;this.connecting=false
+  }
+  ws.onclose=(e)=>{
+   this.connecting=false
+   this.feedback((e.code===1013?'Комната заполнена':'Нет связи с сервером')+' · Автономный режим без сохранения')
+   this.online=false;this.world.power=cold();this.world.rev++;this.world.players={[this.id]:this.me}
+   this.out=[];this.pending=[]
+  }
+ }
+ update(i:Input){
+  apply(this.world,this.id,{kind:'move',input:i});tick(this.world)
+  if(this.online){
+   this.pending.push(i);this.out.push({kind:'move',input:i})
+   if(this.pending.length>180)this.socket?.close()
+  }
+ }
+ flush(){if(this.out.length&&this.socket?.readyState===1)this.socket.send(JSON.stringify(this.out.splice(0)))}
+ send(a:Service|Op|WireOp|SwitchAction|{kind:'door',revision:number}){
+  if(this.connecting)return this.feedback('Подключение к мастерской…')
+  if(this.online){this.out.push(a);this.flush();return}
+  const rev=this.world.rev
+  const error=apply(this.world,this.id,a)
+  if(error)this.feedback(error)
+  if(this.personal&&rev!==this.world.rev){if(a.kind!=='switch'&&a.kind!=='reading'&&a.kind!=='accept')this.edited=true;this.save()}
+ }
+ private save(){
+  try{
+   const raw=saveBook(this.world)
+   localStorage.setItem(this.saveKey,this.lab?JSON.stringify({...JSON.parse(raw),exercise:this.exercise,edited:this.edited}):raw)
+  }catch{this.feedback('Браузер не разрешил сохранить сборку')}
+ }
+ loadExercise(i:number){
+  if(!this.lab||!scenes[i]||this.world.power.feed)return
+  this.exercise=i;this.edited=false
+  Object.assign(this.world,scenario(i),{task:ticket(),power:cold()})
+  this.world.rev++
+  Object.assign(this.me,{bag:{rail:0,screw:0,main:0,single:0,block:0},hand:null})
+  this.save()
+ }
+ toggle(){this.send({kind:'door',revision:this.world.revision})}
+}
