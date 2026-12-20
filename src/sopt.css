@@ -1,0 +1,144 @@
+#soptQuick{position:absolute;left:2%;top:calc(3% + 296px);width:263px;justify-content:flex-start;gap:10px;height:40px;padding:0 14px;border:1px solid #ffb36055;background:#101b23ed;border-radius:8px;font-size:14px}
+#soptQuick svg{color:#ffa851}
+#soptQuick:hover{background:#2b3e4d}
+#quick[hidden]~#soptQuick{display:none}
+@media(max-width:980px){#soptQuick{top:calc(3% + 245px);transform:scale(.84);transform-origin:top left}}
+#station #openSopt{height:34px;min-height:33px;color:#86ecd0;background:#133638;border-color:#2d6a63;font-size:13px}
+#sopt{position:fixed;inset:0;display:grid;grid-template-columns:1fr clamp(286px,24vw,376px);grid-template-rows:auto minmax(0,1fr);background:#101c27;color:#e8eff5;font-size:14px;--dcLine:#2b3c4c;--dcGreen:#60e6bd}
+#sopt button{font-size:14px;background:#1a2a38;border:1px solid #344656;min-height:33px;height:38px;padding:0 13px}
+#sopt button:hover{border-color:#eca058}
+#sopt .dcHead{display:flex;align-items:center;gap:20px;padding:14px 22px;grid-column:1/-1;border-bottom:1px solid var(--dcLine)}
+#sopt .dcTitle{flex:1}
+#sopt .dcTitle small{color:#ffa75a;margin:0 0 3px}
+#sopt h1{font-size:clamp(16px,1.6vw,24px);margin:0;line-height:1.15}
+#sopt h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#9db1c2;margin:19px 0 10px}
+#sopt .dcTabs{display:flex;gap:4px;padding:3px;background:#08121d;border-radius:8px}
+#sopt .dcTabs button{background:none;border:0}
+#sopt .dcTabs [aria-pressed=true]{background:#31485d}
+#sopt #dcFlow:before{content:'';width:7px;height:7px;margin-right:9px;background:#8c9cac;border-radius:100%}
+#sopt #dcFlow[aria-pressed=true]:before{background:var(--dcGreen);box-shadow:0 0 8px #39ffc5}
+#sopt #dcManual{background:#493724;color:#ffbd76;border:1px solid #b97c3f}
+#sopt.manual{grid-template-columns:minmax(0,1fr) clamp(294px,25vw,372px)}
+#sopt.manual .dcStage{grid-template-rows:auto minmax(0,1fr) auto}
+#sopt.manual #dcCanvas{touch-action:none}
+#sopt.manual .dcLesson{min-height:63px}
+#buildPhase{margin:0 0 3px;color:#ffb467}
+#buildAction{font-size:16px}
+.manual #mountTarget{position:absolute;inset:0;pointer-events:none}
+#sopt #mountTarget button{position:absolute;transform:translate(-50%,-50%);padding:0;min-width:0;min-height:0;display:grid;place-items:center;border-radius:50%;touch-action:none}
+#sopt #mountTarget .slot{width:34px;height:34px;color:#172430;font-size:24px;background:#ffaf45;border:2px solid #fff5cd;box-shadow:0 0 0 5px #ff9c293a,0 2px 9px #0a162e}
+#sopt #mountTarget .slot:hover{background:#fff0be}
+#sopt #mountTarget .pinDC{width:11px;height:11px;border:2px solid #f4fbff;background:#2a404e;box-shadow:0 0 0 1px #192d3c;opacity:.88}
+#sopt #mountTarget .pinDC.locked{background:#44deae}
+#sopt #mountTarget .pinDC.chosen{width:20px;height:20px;background:#ffb03e;border-color:#fff3cd;opacity:1;color:#122330;font:700 12px Arial;box-shadow:0 0 0 4px #ffd38563,0 2px 6px #112437aa;z-index:2}
+#sopt #mountTarget .chosen.locked{background:#62e6b9}
+#sopt #mountTarget .pinDC:hover{z-index:3;opacity:1;border-color:#ffd176;outline:3px solid #ff9a22}
+#sopt #mountTarget .pinDC:hover:after{position:absolute;top:24px;left:50%;transform:translateX(-50%);color:#fff;background:#0e1c29;content:attr(title);font-size:12px;white-space:nowrap;padding:5px 8px;border-radius:5px;pointer-events:none}
+#mountNotice{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);background:#111e2ef5;border:1px solid #ffc17f66;color:#ffd393;font-size:14px;border-radius:8px;padding:9px 14px;pointer-events:none}
+#mountNotice:empty{display:none}
+#sopt.manual aside{padding:15px;scrollbar-color:#485c6b #12202d}
+.manual .buildMeter{display:flex;justify-content:space-between;margin-bottom:10px;gap:8px}
+.buildMeter small{font-size:10px;letter-spacing:1.2px}
+.buildMeter b{display:block;font-size:19px;margin-top:5px}
+#sopt .buildPrimary,#sopt #allOff{background:#ffa64b;color:#172532;border-color:#ffbd74;font-weight:700}
+#sopt .buildPrimary:hover{background:#ffc987}
+#sopt.manual aside button{justify-content:center;font-weight:600;padding:0 7px;gap:7px;min-width:0;height:35px}
+#sopt.manual aside button[disabled]{opacity:.47}
+#sopt #rack{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#sopt #rack button{font:600 13px Consolas,monospace}
+#sopt #rack button.fitted{color:#71dfc1;background:#133635;border-color:#28645b}
+#sopt #rack button[aria-pressed=true]{border-color:#ffab58;color:#ffbd6c;background:#463527}
+#sopt.manual aside :is(#seat,#toWire,#dcFlow,#allOff,#cutLead,#clearLead,#newLead,#clearBuild,#endsDC button){width:100%;margin-top:9px}
+#sopt.manual #clearBuild{color:#a5b8c8;background:transparent;font-size:12px;height:30px}
+#buildSave,#confirmBuild{margin-top:13px;font-size:12px;color:#9fb6c8}
+#fixtureCard,#pinStatus{font-size:13px;line-height:1.45;color:#b8cedf;margin-top:11px}
+#sopt.manual select,#wireTag{min-width:0;width:100%;height:35px;border:1px solid #41586b;background:#0c1823;color:#fff;padding:0 7px;border-radius:6px;font:600 13px 'Segoe UI',Arial}
+.wirePair{display:flex;gap:7px;margin-top:12px}
+.wirePair>*{flex:1;min-width:0}
+.wirePair label{font-size:12px;color:#a3b8c7}
+.wirePair label>*{margin-top:4px}
+#wireInk{display:flex;justify-content:space-between;padding:13px 4px 0}
+#sopt #wireInk button{height:24px;width:24px;border-radius:50%;min-height:0;border:1px solid #ffffff55}
+#sopt #wireInk [aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#sopt.manual #dcSources,#sopt.manual #dcLines{gap:4px}
+#sopt.manual .dcTelemetry{padding:10px}
+#sopt.manual #dcMode{margin:5px 0;font-size:18px}
+#sopt.manual #loadState{font-size:12px;color:#bcd2e2}
+@media(max-height:780px){
+ #sopt.manual aside{padding:10px 14px}
+ #sopt.manual #rack button{height:30px;min-height:0}
+ #sopt.manual aside h2{margin:10px 0}
+ #sopt.manual #buildSave{margin:10px 0 0}
+ #sopt.manual .dcLesson{min-height:52px}
+}
+@media(max-width:970px){
+ #sopt.manual .dcTitle{display:none}
+ #sopt.manual .dcFoot span{display:none}
+}
+@media(max-width:730px){
+ #sopt.manual{grid-template-columns:1fr;grid-template-rows:auto minmax(485px,72vh) auto}
+ #sopt.manual .dcHead,#sopt.manual .dcFoot{flex-wrap:wrap}
+}
+#sopt .dcStage{display:grid;grid-template-rows:auto 1fr auto;min-height:0;min-width:0;background:radial-gradient(#899fb515 1px,transparent 1px) 0 0/18px 18px,radial-gradient(ellipse at center,#334958,#0c1823 75%)}
+#sopt .dcLesson,#sopt .dcFoot{display:flex;align-items:center;gap:16px;margin:13px 20px 0}
+#sopt .dcLesson{background:#111f2ce8;padding:10px 13px;border:1px solid var(--dcLine);border-radius:9px}
+#sopt .dcLesson small{font-size:10px;color:#ffae67;margin:0 0 2px 4px}
+#dcMission{flex:1;font-size:14px;line-height:1.45;color:#cbdae5}
+#dcMission.win{color:var(--dcGreen)}
+#dcLesson{font:600 15px 'Segoe UI',sans-serif;background:#111f2c;border:0;color:white;cursor:pointer}
+#sopt #dcReset{font-size:23px;padding:0}
+#sopt .dcFoot{margin:0 20px 15px;gap:8px;font-size:12px;color:#abbdcd;line-height:1.4;min-height:37px}
+#sopt .dcFoot button{font-size:12px;white-space:nowrap;height:34px}
+#dcHint{padding-left:7px}
+.dcScene{position:relative;overflow:hidden}
+#dcCanvas,#dcDiagram{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#dcCanvas:active{cursor:grabbing}
+#dcDiagram{cursor:default;display:grid;place-items:center;background:#0f1d2baf}
+#dcDiagram svg{width:100%;height:100%;position:absolute;stroke:none}
+#dcDiagram text{fill:#eef5fa;text-anchor:middle;font:600 16px 'Segoe UI',sans-serif}
+#dcDiagram .note{font-size:13px;fill:#b8cad7}
+#dcDiagram .transfer,#dcDiagram .device rect{fill:#182937;stroke:#576b7e}
+#dcDiagram .live rect{fill:#133a3b;stroke:#4ab9a4}
+#dcDiagram .live .note,#dcDiagram .selected{fill:#70f3cc}
+#dcDiagram .port,#dcDiagram .device{cursor:pointer}
+#dcDiagram .port circle{fill:#ff9e48;stroke:#ffdfbc}
+#dcDiagram .port .hit{fill:transparent;stroke:none}
+#dcDiagram .picked circle,#dcDiagram .port:hover circle:not(.hit){fill:#f7e898;stroke:#fff}
+#dcDiagram .device:hover rect{stroke:#ffad65;stroke-width:3}
+#sopt aside{display:block;padding:18px;border-left:1px solid var(--dcLine);overflow:auto;background:#12202d;scrollbar-width:thin}
+#sopt .dcTelemetry{background:#0a1621;border:1px solid #344b5d;padding:15px;border-radius:9px}
+#dcMode{color:var(--dcGreen);display:block;margin:5px 0 14px;font-size:21px}
+#sopt .alarm{color:#ff937c}
+#sopt .backup{color:#ffc578}
+#sopt .dcBar{display:flex;justify-content:space-between;font-size:12px;gap:7px;color:#c2d6e3}
+#dcCharge{font-variant-numeric:tabular-nums}
+.dcGauge{height:6px;margin:6px 0 12px;background:#314455;border-radius:3px;overflow:hidden}
+#dcLevel{display:block;height:100%;background:var(--dcGreen)}
+#dcSources,#dcLines{display:grid;gap:6px}
+#dcSources{grid-template-columns:1fr 1fr}
+#sopt aside button{display:flex;gap:10px;height:40px;font-size:13px;padding:0 11px;font-weight:500}
+#sopt aside button em{font:600 12px Consolas,monospace;color:#92a8b9}
+#sopt aside button.energized em{color:var(--dcGreen)}
+#sopt aside button i{width:26px;height:14px;border-radius:8px;margin-left:auto;background:radial-gradient(circle at 7px 7px,#cfdae4 4px,transparent 5px),#465765}
+#sopt aside button[aria-pressed=true] i{background:radial-gradient(circle at 19px 7px,#123347 4px,transparent 5px),#a5bed0}
+#sopt aside button.energized i{background:radial-gradient(circle at 19px 7px,#133337 4px,transparent 5px),#62e3be}
+#sopt .dcNotes{display:grid;gap:6px;color:#92a9ba;font-size:12px;margin-top:17px;line-height:1.45}
+#dcEvent{color:#ffbb76;font-weight:600}
+@media(max-height:800px){
+ #sopt .dcHead{padding-block:8px}#sopt aside{padding:12px 15px}#sopt aside button{height:34px}
+ #sopt .dcTelemetry{padding:10px 13px}#dcMode{font-size:18px;margin-bottom:7px}
+ #sopt h2{margin:12px 0 6px}#sopt .dcNotes{margin-top:9px}
+ #sopt .dcLesson{margin-top:8px;padding:6px 10px}
+}
+@media(max-width:960px){
+ #sopt .dcHead{gap:7px;padding-inline:10px}#sopt .dcHead button{padding:0 8px;font-size:12px}
+ #sopt{grid-template-columns:1fr 250px}#sopt aside{padding:9px}
+ #sopt .dcLesson,#sopt .dcFoot{margin-inline:9px;gap:6px}#dcMission,#dcLesson{font-size:12px}
+ #sopt .dcFoot{font-size:11px}#sopt .dcTitle small{letter-spacing:1px}
+}
+@media(max-width:730px){
+ #sopt{grid-template-columns:1fr;grid-template-rows:auto minmax(485px,72vh) auto;overflow:auto}
+ #sopt .dcHead{flex-wrap:wrap}#sopt .dcTitle{display:none}
+ #sopt aside{overflow:visible}#dcLines{grid-template-columns:1fr 1fr}
+ #sopt .dcLesson{flex-wrap:wrap}#dcMission{min-width:150px}
+}

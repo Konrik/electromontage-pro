@@ -4,10 +4,11 @@ import {Journal} from './journal'
 import {orders,countChecks} from './orders'
 import {optics} from './optics'
 import {workshop} from './scene'
+import {loadPaths,litMask} from './flow'
 import {Session} from './session'
 import {Lobby} from './lobby'
 import {clamp,step,reachable,bench,canBuild,stock} from './world'
-import {amount,catalog,kinds,score,total,physical} from './kit'
+import {amount,catalog,kinds,score,total,physical,Kind} from './kit'
 import {Installed,Workbench,studio,centered,mountAtScale,Indicators,focusedPanel} from './models'
 import {Station} from './station'
 import {Destination,route,approach} from './guide'
@@ -30,23 +31,24 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight,false)
 }
 resize();window.addEventListener('resize',resize)
-const {door,tower,shift}=workshop(scene),session=new Session(),drawRoom=optics(renderer,scene,camera)
+const session=new Session(),{door,tower,shift,illuminate}=workshop(scene,session.cabinet),drawRoom=optics(renderer,scene,camera)
 const quality=el('quality') as HTMLSelectElement,night=el('night') as HTMLInputElement
 function settings(){
  fastMode=quality.value==='fast'
  shift(night.checked);renderer.shadowMap.needsUpdate=true
  resize()
- try{localStorage.setItem('shop10.graphics',JSON.stringify([fastMode,night.checked]))}catch{}
+ if(!session.lighting)try{localStorage.setItem('shop10.graphics',JSON.stringify([fastMode,night.checked]))}catch{}
 }
 try{
  const [simple,dark]=JSON.parse(localStorage.getItem('shop10.graphics')||'[]')
  quality.value=simple?'fast':'high';night.checked=!!dark
 }catch{}
+if(session.lighting)night.checked=true
 night.onchange=quality.onchange=settings;settings()
-if(session.personal)el('taskName').textContent='ЛИЧНАЯ · ЩР-01'
+if(session.personal)el('taskName').textContent='ЛИЧНАЯ · '+session.cabinet
 const cables=new Leads(scene)
 const fitted=new Installed(scene),rack=new Workbench(scene)
-const plate=focusedPanel(),indicators=new Indicators(scene)
+const plate=focusedPanel(session.cabinet),indicators=new Indicators(scene)
 scene.add(plate)
 for(const group of [cables.group,plate,fitted.group,indicators.group])mountAtScale(group)
 const hand=studio(),handCam=new T.OrthographicCamera(-1,1,1,-1,.1,10)
@@ -110,7 +112,7 @@ function toolSound(tool:Tool){
  }
 }
 if(session.practice){
- el('taskName').textContent='ПРАКТИКА · ЩР-01'
+ el('taskName').textContent='ПРАКТИКА · '+session.cabinet
  pitch=-.18
 }
 const journal=new Journal(session,()=>{
@@ -123,17 +125,21 @@ el('quick').classList.toggle('soloButton',session.practice)
 el('testQuick').hidden=session.practice||session.vpn
 if(session.vpn)el('contextHelp').textContent='Radmin VPN • Первый игрок выбирает наряд для всей комнаты. J — наряды и проект. Для работы инструментом удерживай левую кнопку.'
 el('testQuick').onclick=()=>{location.hash=session.personal?'test':'test-room'}
+if(!session.vpn&&!session.practice){
+ el('inspectOpen').insertAdjacentHTML('afterend','<button id="soptQuick"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M5 12h5m-2.5-2.5v5M14 12h5"/></svg>СОПТ · Два ввода и АБ</button>')
+ el('soptQuick').onclick=()=>{location.hash=session.personal?'sopt':'sopt-room'}
+}
 el('quickLabel').textContent=session.lab?'К практике проводки':session.practice?(fromRoom?'В общую мастерскую':'В личную мастерскую'):'Проводка'
 el('quick').title='При переходе свободные детали вернутся на верстак'
 el('quick').onclick=()=>{
- if(session.lab)location.hash=location.hash==='#test-room'?'wires-room':'wires'
+ if(session.lab)location.hash=location.hash.endsWith('-room')?'wires-room':'wires'
  else if(session.practice)location.hash=location.protocol==='file:'||fromRoom?'':'solo'
  else location.hash=session.personal?'wires':'wires-room'
 }
-function openStation(mode:'bag'|'bench'|'build'){
+function openStation(mode:'bag'|'bench'|'build',item?:Kind){
  clear();trip=undefined;photo=false;el('hud').hidden=true
  el('notice').textContent=''
- station.open(mode)
+ station.open(mode,item)
  if(locked())document.exitPointerLock()
 }
 function travel(to:Destination){
@@ -145,15 +151,21 @@ function travel(to:Destination){
 }
 el('travel').onclick=el('beacon').onclick=()=>travel(goal)
 el('bag').onclick=()=>openStation('bag')
+function inspect(){
+ openStation(bench(session.me)?'bench':'bag',session.me.hand??'main')
+}
+el('inspectOpen').onclick=inspect
 el('use').onclick=()=>act()
 el('held').onclick=()=>session.send({kind:'hold',item:null})
 el('shut').onclick=()=>session.toggle()
 const down=new Set<string>(),taps=new Set<string>()
-function clear(){down.clear();taps.clear();drag=false;pressed=false}
+let cursor:{x:number;y:number}|undefined,pressedBin:Kind|undefined
+let pointerTravel=0
+function clear(){down.clear();taps.clear();clearPointer();cursor=undefined}
 function menu(show:boolean){
  clear();trip=undefined;photo=false;paused=show;el('pause').hidden=!show;el('hud').hidden=show
  if(show&&document.pointerLockElement)document.exitPointerLock()
- el('mode').textContent=session.online?'Общая мастерская • Игрок '+session.id:session.practice?'Практика проводки':session.personal?'Личная мастерская':'Нет связи • Без сохранения'
+ el('mode').textContent=session.online?'Общая мастерская • Игрок '+session.id:session.lighting?'ЩО-01 · Освещение':session.practice?'Практика проводки':session.personal?'Личная мастерская':'Нет связи • Без сохранения'
 }
 window.addEventListener('hashchange',()=>location.reload())
 el('switchMode').hidden=!session.mode.local
@@ -181,17 +193,43 @@ const lobby=new Lobby(session,()=>{
  stamp='';lastOrder=-1
 })
 function fallback(){el('mouse').textContent='Зажми ЛКМ для обзора'}
+const pointerRay=new T.Raycaster(),aim=new T.Vector2()
+function atTray(point?:{x:number;y:number}){
+ if(photo||trip||!bench(session.me)||!locked()&&!point)return
+ aim.set(0,0)
+ if(!locked()&&point)aim.set(point.x/innerWidth*2-1,1-point.y/innerHeight*2)
+ camera.updateMatrixWorld()
+ pointerRay.setFromCamera(aim,camera)
+ return rack.pick(pointerRay.ray)
+}
+canvas.onpointermove=e=>{cursor={x:e.clientX,y:e.clientY}}
+canvas.onpointerleave=()=>{cursor=undefined}
+canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
- if(paused||e.button!==0)return
+ if(paused||station.active||lobby.active||journal.active)return
+ const k=atTray(e)
+ if(e.button===2){
+  if(k)openStation('bench',k)
+  else if(session.me.hand)inspect()
+  return
+ }
+ if(e.button!==0)return
+ pressedBin=k;pointerTravel=0
  pressed=true;drag=false;canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointerup=async e=>{
- const click=pressed&&!drag;clearPointer()
- if(click&&!locked()&&!paused){
+ if(e.button!==0)return
+ const click=pressed&&!drag,k=pressedBin;clearPointer()
+ if(!click||paused||station.active||journal.active||lobby.active)return
+ if(k){
+  if(atTray(e)===k)session.send({kind:'take',item:k})
+  return
+ }
+ if(!locked()){
   try{await canvas.requestPointerLock()}catch{fallback()}
  }
 }
-function clearPointer(){pressed=drag=false}
+function clearPointer(){pressed=drag=false;pressedBin=undefined}
 canvas.onpointercancel=clearPointer
 document.addEventListener('pointerlockerror',fallback)
 document.addEventListener('pointerlockchange',()=>{
@@ -199,7 +237,9 @@ document.addEventListener('pointerlockchange',()=>{
  if(!locked()&&!paused&&!station.active&&!journal.active&&!lobby.active)menu(true)
 })
 document.addEventListener('mousemove',e=>{
- if(paused||journal.active||station.active||trip||(!locked()&&!pressed))return
+ if(paused||journal.active||lobby.active||station.active||trip||(!locked()&&!pressed))return
+ pointerTravel+=Math.hypot(e.movementX,e.movementY)
+ if(!drag&&pressedBin&&pointerTravel<5)return
  if(e.movementX||e.movementY)drag=true
  yaw-=e.movementX*sensitivity;pitch=clamp(pitch-e.movementY*sensitivity,-1.48,1.48)
 })
@@ -235,6 +275,7 @@ window.addEventListener('keydown',e=>{
  down.add(e.code);if(e.repeat)return
  taps.add(e.code)
  if(e.code==='Tab')openStation('bag')
+ if(e.code==='KeyI')inspect()
  if(e.code==='KeyR'&&reachable(session.me))session.toggle()
  if(e.code==='KeyG')travel(goal)
  if(e.code==='Digit0')session.send({kind:'hold',item:null})
@@ -286,6 +327,7 @@ function players(dt:number){
  if(n>1&&el('peers').textContent!=='В мастерской: '+n)el('peers').textContent='В мастерской: '+n
 }
 let lastOrder=-1,lastReads=0,lastResult=0
+let handTime=0,lastHand:Kind|null=null
 const key=(name:string)=>+(down.has(name)||taps.has(name))
 function sync(dt:number){
  const w=session.world,p=session.me,available=stock(w)
@@ -304,23 +346,28 @@ function sync(dt:number){
  if(t.result!==lastResult&&t.result){fx(670,.11,.31);setTimeout(()=>fx(1005,.08,.31),150)}
  lastResult=t.result
  journal.step()
- const next=JSON.stringify([w.rev,t.id,t.reads,t.result,p.bag,p.hand,available,w.parts,w.wires,w.power])
+ const next=JSON.stringify([w.rev,t.id,t.reads,t.result,p.bag,p.hand,available,w.parts,w.wires,w.power,session.switches])
  if(next!==stamp){
   const lamps=solve(w).lamps
+  if(session.lighting)illuminate(litMask(loadPaths(w,session.switches)))
   tower(w.power.trip!==-1?2:!w.power.feed?-1:lamps.every((v,i)=>v===i+1)?0:1)
   fitted.set(w.parts,false);fitted.switches(w.power);indicators.set(w.parts.length>0,lamps);rack.set(available);renderer.shadowMap.needsUpdate=needsDraw=true
-  el('bookTitle').textContent=t.result?'Сдано · '+t.result+' / 100':t.id?'0'+(t.id+1)+' · '+orders[t.id][0]:'Наряды и чертёж'
+  el('bookTitle').textContent=session.lighting?'Освещение и чертёж':t.result?'Сдано · '+t.result+' / 100':t.id?'0'+(t.id+1)+' · '+orders[t.id][0]:'Наряды и чертёж'
   const n=amount(p.bag),correct=score(w.parts)
   el('bagCount').textContent=String(n)
   const mounted=correct===total
   cables.sync(w.wires,mounted)
   const commissioning=mounted&&connected(w)===jobs.length
   const progress=commissioning?countChecks(t):mounted?connected(w):correct,limit=commissioning?5:mounted?jobs.length:total
-  el('taskName').textContent=(w.power.feed?'ПОД НАПРЯЖЕНИЕМ':session.lab?'ИСПЫТАНИЯ':session.practice?'ПРАКТИКА':t.result?'СДАНО':commissioning?'ЗАМЕРЫ':mounted?'ПРОВОДКА':'СБОРКА')+' · ЩР-01'
+  el('taskName').textContent=(w.power.feed?'ПОД НАПРЯЖЕНИЕМ':session.lab?'ИСПЫТАНИЯ':session.practice?'ПРАКТИКА':t.result?'СДАНО':commissioning?'ЗАМЕРЫ':mounted?'ПРОВОДКА':'СБОРКА')+' · '+session.cabinet
   el('taskCount').textContent=w.power.feed?'⚡':progress+' / '+limit
   el('taskBar').style.width=progress*100/limit+'%'
   el('held').hidden=!p.hand
-  if(p.hand)el('held').textContent=catalog[p.hand].name+' · 0 — убрать'
+  if(p.hand)el('held').textContent=catalog[p.hand].name+' · ПКМ — осмотр · 0 — убрать'
+  if(p.hand!==lastHand){
+   lastHand=p.hand;handTime=0
+   if(p.hand&&!station.active)fx(385,.08,.11)
+  }
   goal=n||!amount(available)||w.parts.length>correct?'cabinet':'bench'
   items.forEach((g,i)=>g.visible=p.hand===kinds[i])
   stamp=next
@@ -328,11 +375,19 @@ function sync(dt:number){
  station.frame(dt,next)
  if(station.active)return
  const at=nearby(),can=canBuild(w,p),blocked=stuck>.32
+ const bin=at==='bench'&&!paused&&!journal.active&&!lobby.active?atTray(cursor):undefined
+ if(rack.focus(bin)){
+  canvas.style.cursor=bin?'pointer':'crosshair'
+  needsDraw=true
+ }
+ el('target').classList.toggle('byBench',at==='bench')
+ const hint=bin?catalog[bin].name+' · '+(available[bin]?'ЛКМ — взять ('+available[bin]+')':'нет на столе')+' · ПКМ — осмотр':'Наведи на секцию · ЛКМ — взять · ПКМ — осмотр'
+ if(at==='bench'&&el('trayHint').textContent!==hint)el('trayHint').textContent=hint
  el('target').hidden=!at||!!trip
  el('shut').hidden=at!=='cabinet'||!can
- const action=at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':w.open?'Закрыть ЩР-01':'Открыть ЩР-01'
+ const action=at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
  if(el('action').textContent!==action)el('action').textContent=action
- const name=trip?'Остановиться':goal==='bench'?'Забрать детали':score(w.parts)===total?(connected(w)===jobs.length?'Осмотреть сборку':'К проводке'):can?'Перейти к монтажу':'Подойти к ЩР-01'
+ const name=trip?'Остановиться':goal==='bench'?'Забрать детали':score(w.parts)===total?(connected(w)===jobs.length?'Осмотреть сборку':'К проводке'):can?'Перейти к монтажу':'Подойти к '+session.cabinet
  if(el('goal').textContent!==name)el('goal').textContent=name
  const marker=el('beacon')
  const pos=goal==='bench'?new T.Vector3(-3.16,1.34,-3.04):new T.Vector3(.26,1.42,-2.31)
@@ -345,7 +400,8 @@ function render(){
  if(session.me.hand&&!photo){
   const aspect=camera.aspect
   handCam.left=-aspect;handCam.right=aspect;handCam.updateProjectionMatrix()
-  for(const g of items)g.position.set(aspect*.77,-.47+Math.sin(phase)*.018*bob,0)
+  const lift=(1-handTime)**3
+  for(const g of items)g.position.set(aspect*.77-lift*.24,-.47+Math.sin(phase)*.018*bob-.62*lift,0)
   renderer.autoClear=false;renderer.clearDepth();renderer.render(hand,handCam);renderer.autoClear=true
  }
 }
@@ -392,6 +448,7 @@ function frame(now:number){
  stuck=!changed&&Math.abs(a+(session.world.open?2.06:0))>.001?stuck+dt:0
  sync(dt)
  players(dt)
+ if(session.me.hand&&handTime<1){handTime=Math.min(1,handTime+dt*4);needsDraw=true}
  if(!station.active&&(needsDraw||changed||others.size)){render();needsDraw=false}
  el('loading').hidden=true
  requestAnimationFrame(frame)

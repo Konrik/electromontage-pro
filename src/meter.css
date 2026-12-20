@@ -68,6 +68,40 @@
 #meterHint{color:#bbcad8;line-height:1.45;font-size:13px}
 .labDisclaimer{color:#8ca3b6;font-size:11px;text-align:center;margin-top:auto}
 #terminals{position:absolute;inset:0;touch-action:none;overflow:hidden}
+#station:not(.testing) :is(#flowToggle,#lightingDesk,#routes){display:none}
+.flowOverlay{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#station #flowToggle,#station #changePanel{font-size:13px;height:34px;min-height:33px;padding:0 10px;gap:8px;white-space:nowrap}
+#station #changePanel{color:#ffd185;border:1px solid #d6a04f66;background:#332e25}
+#flowToggle:before{content:"";width:25px;height:14px;border-radius:8px;background:radial-gradient(circle at 7px 7px,#eef6fa 4px,transparent 5px),#536574}
+#station #flowToggle[aria-pressed=true]{color:#76ffdb;background:#12443f}
+#flowToggle[aria-pressed=true]:before{background:radial-gradient(circle at 18px 7px,#103331 4px,transparent 5px),#76ffdb}
+#routes,#lightingDesk{display:flex;align-items:center;gap:6px;margin:0 var(--pad);justify-content:center}
+#routes{min-height:27px;font-size:12px;flex-wrap:wrap;color:#b4c7d2}
+#routes button{font:600 clamp(10px,.92vw,13px) 'Segoe UI',sans-serif;color:var(--ink);background:#121f2b;border:1px solid #ffffff24;padding:3px 10px;height:29px;gap:6px}
+#routes button:before{content:'';background:currentColor;width:6px;height:6px;border-radius:100%}
+#routes button:hover,#routes button[aria-pressed=true]{border-color:var(--ink);background:#203446}
+#lightingDesk{padding-bottom:6px}
+#lightingDesk select{background:#182a37;color:#ffcc82;border:1px solid #ffffff32;border-radius:6px;min-width:0;max-width:24%;height:43px;padding:0 6px;font:600 13px 'Segoe UI',sans-serif}
+#lightingDesk button{flex:auto;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:9px;padding:4px 12px;height:44px;background:#182735;border:1px solid #ffffff1f;color:#c8dae6;font-size:13px;font-weight:600}
+#lightingDesk button:hover{border-color:#b6d5e3}
+#lightingDesk svg{width:24px;height:28px;color:#738b9f}
+#lightingDesk button:not(.lit) .rays{display:none}
+#lightingDesk small{display:block;font-size:11px;font-weight:500;color:#abbfcc}
+#lightingDesk .lit{background:linear-gradient(100deg,#463920,#282d2c);border-color:#ffca655c}
+#lightingDesk .lit svg,#lightingDesk .lit small{color:#ffcf66;filter:drop-shadow(0 0 6px #ffc02666)}
+#lightingDesk i{margin-left:auto;width:22px;height:12px;border-radius:8px;background:radial-gradient(circle at 6px 6px,#bdd2df 3px,transparent 4px),#465867}
+#lightingDesk [aria-pressed=true] i{background:radial-gradient(circle at 16px 6px,#112232 3px,transparent 4px),#74dac4}
+@media(max-width:1050px){
+ #lightingDesk button{padding:2px 5px;gap:4px;font-size:12px}
+ #lightingDesk select{font-size:11px;padding:0 2px}
+ #lightingDesk i,#routes button:before{display:none}
+ #routes button{padding:2px 4px}
+}
+@media(max-width:820px){
+ #lightingDesk svg{display:none}
+ #lightingDesk small{font-size:10px}
+ #station.testing #toolrow{gap:5px}
+}
 #terminals button{min-width:0;position:absolute;transform:translate(-50%,-50%);padding:0;line-height:1}
 #terminals .contact{height:var(--pin);width:var(--pin);border-radius:50%;border:2px solid #fff9ea;outline:1px solid #253c48;box-shadow:0 1px 4px #17253288;background:#21374726;cursor:crosshair}
 #terminals .contact:hover{outline:3px solid #ff912a}

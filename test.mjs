@@ -8,29 +8,164 @@ const adapterBundle=await build({entryPoints:['src/vpn.ts'],bundle:true,platform
 const {fromAdapters}=await import('data:text/javascript;base64,'+Buffer.from(adapterBundle.outputFiles[0].contents).toString('base64'))
 const addr=address=>({address,family:'IPv4',internal:false})
 const modeBundle=await build({entryPoints:['src/mode.ts'],bundle:true,format:'esm',write:false})
-const {gameMode}=await import('data:text/javascript;base64,'+Buffer.from(modeBundle.outputFiles[0].contents).toString('base64'))
+const {gameMode,soptMode,manualSoptMode}=await import('data:text/javascript;base64,'+Buffer.from(modeBundle.outputFiles[0].contents).toString('base64'))
 const mode=url=>gameMode(new URL(url))
 const pages='https://konrik.github.io/electromontage-pro/'
 assert.deepEqual(mode(pages),{personal:true,local:false,lab:false,practice:false,vpn:false})
 assert.equal(mode(pages+'?join=invalid').vpn,false)
 assert(mode(pages+'#test').lab && mode(pages+'#wires').practice)
+assert(mode(pages+'#lighting').lab&&mode('http://127.0.0.1:4190/#lighting-room').personal)
+assert(!mode('http://127.0.0.1:4191/?join=test#lighting').personal)
 assert(mode('file:///Workshop.html').personal)
 assert(!mode('http://127.0.0.1:4190/').personal)
 assert(mode('http://127.0.0.1:4190/#solo').personal)
 assert(mode('http://127.0.0.1:4191/?join=test#solo').vpn)
 assert(!mode('http://127.0.0.1:4191/?join=test#test').personal)
+assert(soptMode(new URL(pages+'#sopt')))
+assert(soptMode(new URL('file:///Workshop.html#sopt')))
+assert(soptMode(new URL('http://127.0.0.1:4190/#sopt-room')))
+assert(!soptMode(new URL('http://127.0.0.1:4191/?join=test#sopt')))
+assert(!soptMode(new URL(pages+'#lighting')))
+assert(manualSoptMode(new URL(pages+'#sopt-mount')))
+assert(manualSoptMode(new URL('file:///Workshop.html#sopt-mount-room')))
+assert(!manualSoptMode(new URL('http://127.0.0.1:4191/?join=test#sopt-mount')))
+{
+ const code=await build({stdin:{contents:"export * from './src/soptMount';export * from './src/sopt'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
+ const {emptyBuild,coldStand,fixtures,leads,fresh,cut,mount,terminate,syncBuild,interlock,restoreBuild,bend,route,lengthMm,advance,supply}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))
+ const m=emptyBuild(),s=coldStand()
+ assert.equal(fixtures.length,25);assert.equal(leads.length,42)
+ assert.equal(new Set(leads.flatMap(l=>[l.a.name,l.b.name])).size,84)
+ assert(mount(m,'QF1'));assert(cut(m,fresh(0)))
+ for(const p of fixtures)assert.equal(mount(m,p.id),'',p.id)
+ assert(mount(m,'QF1'));assert(mount(m,'DR1',true))
+ const bad=fresh(0)
+ bad.via=[[Infinity,0,0]];assert(cut(m,bad))
+ bad.via=[bend(-.67,.554),bend(-.58,.54)]
+ assert.equal(route(bad).length,4);assert(lengthMm(bad)>0)
+ for(let i=0;i<leads.length;i++){
+  const c=fresh(i);c.via=leads[i].tray
+  assert.equal(cut(m,c),'',c.mark)
+  assert(cut(m,c))
+  if(!i)assert(cut(m,{...fresh(1),mark:c.mark}))
+  const wire=m.cables[i]
+  assert(terminate(wire,1,'driver'))
+  for(const end of [0,1]){
+   assert.equal(terminate(wire,end,'strip'),'')
+   assert.equal(terminate(wire,end,'press'),'')
+   if(i===leads.length-1&&end===1)break
+   assert.equal(terminate(wire,end,'driver'),'')
+   assert(terminate(wire,end,'driver'))
+  }
+ }
+ assert(mount(m,'QF1',true));assert(mount(m,'КК2',true))
+ assert(interlock(m,s));syncBuild(m,s);assert(!s.wired[10])
+ assert.deepEqual(restoreBuild(JSON.parse(JSON.stringify(m))),m)
+ assert.equal(terminate(m.cables.at(-1),1,'driver'),'')
+ syncBuild(m,s);assert(s.wired.every(Boolean));assert(!interlock(m,s))
+ s.charger=s.battery=true;s.inputs.fill(true);advance(s,.8)
+ assert(interlock(m,s));assert.equal(supply(s).count,6)
+ s.inputs[0]=false;advance(s,.8);assert.equal(supply(s).input,1)
+ s.inputs[1]=false;advance(s,.8);assert(supply(s).discharge)
+ m.cables.pop();syncBuild(m,s);assert.equal(supply(s).count,5)
+ console.log('PASS manual DC assembly, 25 fixtures, 42 paths, 84 ends, save, interlocks, partial and full load')
+}
+{
+ const code=await build({entryPoints:['src/sopt.ts'],bundle:true,format:'esm',write:false})
+ const {initial,advance,supply,connect,links}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))
+ const a=initial()
+ assert.equal(supply(a).input,0)
+ assert(supply(a).charging&&supply(a).count===6)
+ a.inputs[0]=false;advance(a,0)
+ assert.equal(supply(a).input,-1)
+ assert(supply(a).discharge&&supply(a).count===6)
+ advance(a,.3);assert.equal(supply(a).input,-1)
+ advance(a,.4);assert.equal(supply(a).input,1)
+ assert.equal(a.step,1)
+ a.inputs[0]=true;advance(a,0)
+ assert(!supply(a).mains)
+ advance(a,.7);assert.equal(supply(a).input,0);assert.equal(a.step,2)
+ const b=initial(1)
+ b.inputs.fill(false);advance(b,.8)
+ assert.equal(b.step,1);assert(b.charge<80)
+ assert(supply(b).current[4]&&!supply(b).current[3])
+ b.inputs[1]=true;advance(b,.7)
+ assert.equal(b.step,2);assert(supply(b).charging)
+ b.charger=false;advance(b,0);assert(supply(b).discharge)
+ b.battery=false;advance(b,0);assert.equal(supply(b).count,0)
+ b.battery=true;advance(b,300)
+ assert.equal(b.charge,0);assert(!supply(b).bus);assert(!supply(b).current.some(Boolean))
+ b.charger=true;advance(b,60);assert.equal(b.charge,100)
+ assert(!supply(b).current[4])
+ const fault=initial(2,3)
+ assert(supply(fault).alarm)
+ fault.breakers[4]=false;advance(fault,0);assert(supply(fault).alarm)
+ fault.breakers[3]=false;advance(fault,0);assert(!supply(fault).alarm);assert.equal(fault.step,0)
+ fault.breakers[4]=true;advance(fault,0);assert.equal(fault.step,2)
+ const mount=initial(3)
+ assert(!supply(mount).bus)
+ assert(connect(mount,0,1));assert(!mount.wired.some(Boolean))
+ mount.battery=true;assert(connect(mount,4,4));mount.battery=false
+ links.forEach((_,i)=>assert.equal(connect(mount,i,i),''))
+ assert(connect(mount,2,2));advance(mount,0);assert.equal(mount.step,1)
+ mount.charger=mount.battery=true;mount.inputs.fill(true)
+ advance(mount,.7)
+ assert.equal(mount.step,2);assert.equal(supply(mount).count,6)
+ for(const i of [0,1,2,3]){
+  const transfer=initial()
+  transfer.inputs=[!!(i&1),!!(i&2)];advance(transfer,.7)
+  assert.equal(supply(transfer).input,[ -1,0,1,0 ][i])
+  assert(!supply(transfer).current.slice(0,2).every(Boolean))
+ }
+ console.log('PASS autonomous DC cabinets: break before make, battery, isolation alarm, 11 links and 4 lessons')
+}
 console.log('PASS Pages, standalone, local and invite routing')
 const unrelated={'Ethernet':[addr('192.168.1.3')],'Wi-Fi':[addr('10.1.2.3')]}
 assert.deepEqual(fromAdapters(unrelated),[])
 assert.deepEqual(fromAdapters({...unrelated,'Radmin VPN':[addr('0.0.0.0'),addr('127.0.0.1'),addr('169.254.1.2'),addr('26.1.2.3')]}),['26.1.2.3'])
 console.log('PASS synthetic adapter selection, no LAN or wildcard fallback')
-const result=await build({stdin:{contents:"export * from './src/world';export * from './src/kit';export * from './src/guide';export * from './src/wiring';export * from './src/electric';export * from './src/orders'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
-const {checks,restoreBook,saveBook,createWorld,join,tick,apply,blocked,walk,layout,front,stock,amount,plan,score,total,restore,kinds,catalog,approach,route,bench,reachable,restoreCircuit,saveCircuit,jobs,suggested,done,connected,measured,pathOf,solve,measure,scenario,cold,diagnosis,operate,physical,pitch,rows,wireProblem,actual,touches}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
+const result=await build({stdin:{contents:"export * from './src/world';export * from './src/kit';export * from './src/guide';export * from './src/wiring';export * from './src/electric';export * from './src/orders';export * from './src/flow'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
+const {checks,restoreBook,saveBook,createWorld,join,tick,apply,blocked,walk,layout,front,stock,amount,plan,score,total,restore,kinds,catalog,approach,route,bench,reachable,restoreCircuit,saveCircuit,jobs,suggested,done,connected,measured,pathOf,solve,measure,scenario,cold,diagnosis,operate,physical,pitch,rows,wireProblem,actual,touches,loadPaths,litMask,matchesPreset,presets}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
 const near=(a,b)=>assert.ok(Math.abs(a-b)<.00001,a+' vs '+b)
 // Inspect actual Three.js geometry, ignoring only the paint on printed labels.
 const shapeTest=await build({stdin:{contents:`
  import * as T from 'three'
- import {model,focusedPanel,mountAtScale} from './src/models'
+ import {model,focusedPanel,mountAtScale,Workbench,centered,snapPose} from './src/models'
+ import {features,modelSize} from './src/inspection'
+ import {position,kinds,catalog} from './src/kit'
+ export function inspect(kind){
+  const preview=centered(kind,1.55)
+  preview.rotation.set(.3,-.48,.1)
+  preview.updateMatrixWorld()
+  return {size:modelSize(preview.children[0]),nodes:features[kind].map(f=>f.name)}
+ }
+ export function snapTest(kind){
+  const part={kind,row:0,at:1},m=model(kind),p=position(part)
+  return [0,.78,1].map(t=>{
+   snapPose(m,part,t)
+   const hook=m.localToWorld(new T.Vector3(0,.038,-.012))
+   return {offset:hook.distanceTo(new T.Vector3(p.x,p.y+.038,p.z-.012)),
+    tilt:m.rotation.x,latch:m.getObjectByName('latch').position.y}
+  })
+ }
+ export function trayHits(){
+  const rack=new Workbench(new T.Scene())
+  const stock=Object.fromEntries(kinds.map(k=>[k,catalog[k].qty]))
+  rack.set(stock)
+  const origin=new T.Vector3(-3.16,1.66,-2.14)
+  const aim=p=>rack.pick(new T.Ray(origin,p.sub(origin).normalize()))
+  const hits=kinds.flatMap(k=>rack.samples[k].map(m=>aim(new T.Box3().setFromObject(m).getCenter(new T.Vector3()))))
+  const oblique=new T.Vector3(-2.08,1.66,-1.46)
+  const top=new T.Vector3(-3.225,1.055,-3.088)
+  const ray=new T.Ray(oblique,top.sub(oblique).normalize())
+  const before=rack.pick(ray)
+  rack.set({...stock,main:0})
+  return {hits,before,after:rack.pick(ray),miss:aim(new T.Vector3(-4.2,.977,-3))}
+ }
+ export function railHit(at,offset){
+  const x=position({kind:'screw',row:0,at}).x+offset
+  const ray=new T.Raycaster(new T.Vector3(x,0,1),new T.Vector3(0,0,-1))
+  return ray.intersectObject(model('rail'),true).length>0
+ }
  export function bounds(kind){
   const assembly=new T.Group()
   assembly.add(kind==='panel'?focusedPanel():model(kind))
@@ -39,11 +174,33 @@ const shapeTest=await build({stdin:{contents:`
   return b.getSize(new T.Vector3()).toArray().map(n=>Math.round(n*10000)/10)
  }`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
-const {bounds}=await import('data:text/javascript;base64,'+Buffer.from(shapeTest.outputFiles[0].contents).toString('base64'))
+const {bounds,inspect,trayHits,railHit,snapTest}=await import('data:text/javascript;base64,'+Buffer.from(shapeTest.outputFiles[0].contents).toString('base64'))
 console.log('Mesh dimensions in mm',bounds('single'),bounds('main'),bounds('panel'))
 assert.deepEqual(bounds('single'),[17.8,85,78.5])
 assert.deepEqual(bounds('main'),[53.8,85,78.5])
 assert.deepEqual(bounds('panel').slice(0,2),[318.3,302.3])
+for(const k of kinds){
+ const {size,nodes}=inspect(k)
+ assert.deepEqual(size,bounds(k))
+ assert.equal(new Set(nodes).size,3)
+}
+for(const k of ['main','single']){
+ const [hooked,pressed,snapped]=snapTest(k)
+ for(const p of [hooked,pressed,snapped])near(p.offset,0)
+ assert(hooked.tilt<0&&hooked.latch<0)
+ near(pressed.tilt,0);near(pressed.latch,hooked.latch);near(snapped.latch,0)
+}
+const tray=trayHits()
+assert.deepEqual(tray.hits,kinds.flatMap(k=>Array(catalog[k].qty).fill(k)))
+assert.equal(tray.miss,undefined)
+assert.equal(tray.before,'main')
+assert.notEqual(tray.after,'main')
+for(const at of [0,1]){
+ assert(!railHit(at,0))
+ assert(railHit(at,.019))
+ assert(railHit(at,-.019))
+}
+console.log('PASS inspection dimensions, tray picking with changing stock, rail slots aligned with screws')
 delete globalThis.document
 near(physical.x*pitch,.018)
 near(physical.y*.255,.085)
@@ -54,6 +211,64 @@ assert.ok(physical.center+(rows[0]-1.295)*physical.y<physical.eyes)
 assert.equal(Math.round(measured(pathOf(scenario(0).wires[0]))*1000),100)
 console.log('PASS world scale, eye height, rail spacing and route length')
 const benchCase=i=>Object.assign(createWorld(),scenario(i),{door:2.06,open:true})
+{
+ const code=await build({entryPoints:['src/session.ts'],bundle:true,format:'esm',write:false})
+ const {Session}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))
+ const store=new Map()
+ globalThis.location=new URL(pages+'#lighting')
+ globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}
+ const s=new Session()
+ assert(s.personal&&s.lighting&&!s.online)
+ s.toggleZone(0);s.toggleZone(2)
+ s.recordLights(0);assert.equal(s.completedLights,0)
+ s.send({kind:'switch',index:-1,rev:s.world.rev})
+ s.recordLights(1);assert.equal(s.completedLights,0)
+ s.recordLights(0);assert.equal(s.completedLights,1)
+ const resumed=new Session()
+ assert.equal(resumed.switches,2);assert.equal(resumed.completedLights,1)
+ assert(!resumed.world.power.feed)
+ assert.deepEqual([...store.keys()],['lighting-1.0'])
+ globalThis.location=new URL(pages+'#test')
+ const normal=new Session()
+ normal.toggleZone(1);normal.recordLights(0)
+ assert.equal(normal.switches,7);assert.equal(normal.completedLights,0)
+ assert.equal(normal.saveKey,'test-1.0')
+ delete globalThis.localStorage;delete globalThis.location
+ console.log('PASS isolated lighting progress, validation and cold restart')
+}
+{
+ const paths=b=>loadPaths(b).map(p=>[p.phase,p.output,...p.leads.map(w=>w.id)])
+ const full=[[1,0,3,0],[2,1,4,1],[3,2,5,2]]
+ const board=benchCase(0)
+ assert.deepEqual(paths(board),[])
+ operate(board,-1)
+ assert.deepEqual(paths(board),full)
+ for(let mask=0;mask<8;mask++){
+  const lit=litMask(loadPaths(board,mask))
+  assert.equal(lit,mask)
+  for(const p of presets)assert.equal(matchesPreset(board,lit,p.mask),mask===p.mask)
+ }
+ operate(board,2)
+ assert.deepEqual(paths(board),[full[0],full[2]])
+ operate(board,0)
+ assert.deepEqual(paths(board),[])
+ for(const [index,expected] of [[1,[full[0],full[2]]],[2,[[2,0,4,1],[1,1,3,0],full[2]]],[3,full.slice(1)]]){
+  const b=benchCase(index)
+  operate(b,-1)
+  assert.deepEqual(paths(b),expected)
+  assert(!matchesPreset(b,litMask(loadPaths(b)),7))
+ }
+ const missing=benchCase(0)
+ missing.parts=missing.parts.filter(p=>p.kind!=='block'||p.at!==7)
+ operate(missing,-1)
+ assert.deepEqual(paths(missing),[])
+ const chain=benchCase(0)
+ chain.wires=chain.wires.filter(w=>w.id!==4)
+ chain.wires.find(w=>w.id===0).to=4
+ operate(chain,-1)
+ assert.deepEqual(paths(chain),[[1,1,3,0,1],full[2]])
+ console.log('PASS breaker hook and latch, load paths, missing neutral, crossed outputs, trip and lighting presets')
+}
 const live=benchCase(0)
 const who=join(live,'operator')
 const run=(what)=>apply(live,'operator',{rev:live.rev,...what})
