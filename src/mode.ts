@@ -1,3 +1,6 @@
+export function soptMode({search,hash}:Pick<Location,'search'|'hash'>){
+ return !search.startsWith('?join=')&&(hash==='#sopt'||hash==='#sopt-room')
+}
 // The static site starts offline. Cloud rooms are an explicit opt-in.
 export function gameMode({protocol,port,search,hash}:Pick<Location,'protocol'|'port'|'search'|'hash'>){
  const http=protocol==='http:'

@@ -125,6 +125,10 @@ el('quick').classList.toggle('soloButton',session.practice)
 el('testQuick').hidden=session.practice||session.vpn
 if(session.vpn)el('contextHelp').textContent='Radmin VPN • Первый игрок выбирает наряд для всей комнаты. J — наряды и проект. Для работы инструментом удерживай левую кнопку.'
 el('testQuick').onclick=()=>{location.hash=session.personal?'test':'test-room'}
+if(!session.vpn&&!session.practice){
+ el('inspectOpen').insertAdjacentHTML('afterend','<button id="soptQuick"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M5 12h5m-2.5-2.5v5M14 12h5"/></svg>СОПТ · Два ввода и АБ</button>')
+ el('soptQuick').onclick=()=>{location.hash=session.personal?'sopt':'sopt-room'}
+}
 el('quickLabel').textContent=session.lab?'К практике проводки':session.practice?(fromRoom?'В общую мастерскую':'В личную мастерскую'):'Проводка'
 el('quick').title='При переходе свободные детали вернутся на верстак'
 el('quick').onclick=()=>{
