@@ -18,7 +18,7 @@ document.body.insertAdjacentHTML('beforeend',`
  <div class="dcHead">
   <button id="dcBack">← &nbsp; В цех</button>
   <div class="dcTitle"><small>УЧЕБНЫЙ СТЕНД &nbsp; / &nbsp; СОПТ-01</small><h1>Оперативный постоянный ток</h1></div>
-  <div class="dcTabs"><button id="dcModel">Шкафы 3D</button><button id="dcScheme">Схема</button></div>
+  <div class="dcTabs"><button id="dcModel">Шкафы 3D</button><button id="dcScheme">Схема</button><button id="dcManual">Монтаж 3D</button></div>
   <button id="dcFlow" title="Подсветка на однолинейной схеме">Путь тока</button>
  </div>
  <section class="dcStage">
@@ -86,6 +86,7 @@ el('dcReset').onclick=reset
 el('dcDoors').onclick=()=>{open=!open;view.showDoors(open);update()}
 el('dcView').onclick=view.reset
 el('dcModel').onclick=()=>showScheme(false)
+el('dcManual').onclick=()=>location.hash=location.hash==='#sopt-room'?'sopt-mount-room':'sopt-mount'
 el('dcScheme').onclick=()=>showScheme(true)
 el('dcFlow').onclick=()=>{
  if(!scheme){flow=true;showScheme(true)}

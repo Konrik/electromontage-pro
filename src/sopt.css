@@ -17,6 +17,68 @@
 #sopt .dcTabs [aria-pressed=true]{background:#31485d}
 #sopt #dcFlow:before{content:'';width:7px;height:7px;margin-right:9px;background:#8c9cac;border-radius:100%}
 #sopt #dcFlow[aria-pressed=true]:before{background:var(--dcGreen);box-shadow:0 0 8px #39ffc5}
+#sopt #dcManual{background:#493724;color:#ffbd76;border:1px solid #b97c3f}
+#sopt.manual{grid-template-columns:minmax(0,1fr) clamp(294px,25vw,372px)}
+#sopt.manual .dcStage{grid-template-rows:auto minmax(0,1fr) auto}
+#sopt.manual #dcCanvas{touch-action:none}
+#sopt.manual .dcLesson{min-height:63px}
+#buildPhase{margin:0 0 3px;color:#ffb467}
+#buildAction{font-size:16px}
+.manual #mountTarget{position:absolute;inset:0;pointer-events:none}
+#sopt #mountTarget button{position:absolute;transform:translate(-50%,-50%);padding:0;min-width:0;min-height:0;display:grid;place-items:center;border-radius:50%;touch-action:none}
+#sopt #mountTarget .slot{width:34px;height:34px;color:#172430;font-size:24px;background:#ffaf45;border:2px solid #fff5cd;box-shadow:0 0 0 5px #ff9c293a,0 2px 9px #0a162e}
+#sopt #mountTarget .slot:hover{background:#fff0be}
+#sopt #mountTarget .pinDC{width:11px;height:11px;border:2px solid #f4fbff;background:#2a404e;box-shadow:0 0 0 1px #192d3c;opacity:.88}
+#sopt #mountTarget .pinDC.locked{background:#44deae}
+#sopt #mountTarget .pinDC.chosen{width:20px;height:20px;background:#ffb03e;border-color:#fff3cd;opacity:1;color:#122330;font:700 12px Arial;box-shadow:0 0 0 4px #ffd38563,0 2px 6px #112437aa;z-index:2}
+#sopt #mountTarget .chosen.locked{background:#62e6b9}
+#sopt #mountTarget .pinDC:hover{z-index:3;opacity:1;border-color:#ffd176;outline:3px solid #ff9a22}
+#sopt #mountTarget .pinDC:hover:after{position:absolute;top:24px;left:50%;transform:translateX(-50%);color:#fff;background:#0e1c29;content:attr(title);font-size:12px;white-space:nowrap;padding:5px 8px;border-radius:5px;pointer-events:none}
+#mountNotice{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);background:#111e2ef5;border:1px solid #ffc17f66;color:#ffd393;font-size:14px;border-radius:8px;padding:9px 14px;pointer-events:none}
+#mountNotice:empty{display:none}
+#sopt.manual aside{padding:15px;scrollbar-color:#485c6b #12202d}
+.manual .buildMeter{display:flex;justify-content:space-between;margin-bottom:10px;gap:8px}
+.buildMeter small{font-size:10px;letter-spacing:1.2px}
+.buildMeter b{display:block;font-size:19px;margin-top:5px}
+#sopt .buildPrimary,#sopt #allOff{background:#ffa64b;color:#172532;border-color:#ffbd74;font-weight:700}
+#sopt .buildPrimary:hover{background:#ffc987}
+#sopt.manual aside button{justify-content:center;font-weight:600;padding:0 7px;gap:7px;min-width:0;height:35px}
+#sopt.manual aside button[disabled]{opacity:.47}
+#sopt #rack{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#sopt #rack button{font:600 13px Consolas,monospace}
+#sopt #rack button.fitted{color:#71dfc1;background:#133635;border-color:#28645b}
+#sopt #rack button[aria-pressed=true]{border-color:#ffab58;color:#ffbd6c;background:#463527}
+#sopt.manual aside :is(#seat,#toWire,#dcFlow,#allOff,#cutLead,#clearLead,#newLead,#clearBuild,#endsDC button){width:100%;margin-top:9px}
+#sopt.manual #clearBuild{color:#a5b8c8;background:transparent;font-size:12px;height:30px}
+#buildSave,#confirmBuild{margin-top:13px;font-size:12px;color:#9fb6c8}
+#fixtureCard,#pinStatus{font-size:13px;line-height:1.45;color:#b8cedf;margin-top:11px}
+#sopt.manual select,#wireTag{min-width:0;width:100%;height:35px;border:1px solid #41586b;background:#0c1823;color:#fff;padding:0 7px;border-radius:6px;font:600 13px 'Segoe UI',Arial}
+.wirePair{display:flex;gap:7px;margin-top:12px}
+.wirePair>*{flex:1;min-width:0}
+.wirePair label{font-size:12px;color:#a3b8c7}
+.wirePair label>*{margin-top:4px}
+#wireInk{display:flex;justify-content:space-between;padding:13px 4px 0}
+#sopt #wireInk button{height:24px;width:24px;border-radius:50%;min-height:0;border:1px solid #ffffff55}
+#sopt #wireInk [aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#sopt.manual #dcSources,#sopt.manual #dcLines{gap:4px}
+#sopt.manual .dcTelemetry{padding:10px}
+#sopt.manual #dcMode{margin:5px 0;font-size:18px}
+#sopt.manual #loadState{font-size:12px;color:#bcd2e2}
+@media(max-height:780px){
+ #sopt.manual aside{padding:10px 14px}
+ #sopt.manual #rack button{height:30px;min-height:0}
+ #sopt.manual aside h2{margin:10px 0}
+ #sopt.manual #buildSave{margin:10px 0 0}
+ #sopt.manual .dcLesson{min-height:52px}
+}
+@media(max-width:970px){
+ #sopt.manual .dcTitle{display:none}
+ #sopt.manual .dcFoot span{display:none}
+}
+@media(max-width:730px){
+ #sopt.manual{grid-template-columns:1fr;grid-template-rows:auto minmax(485px,72vh) auto}
+ #sopt.manual .dcHead,#sopt.manual .dcFoot{flex-wrap:wrap}
+}
 #sopt .dcStage{display:grid;grid-template-rows:auto 1fr auto;min-height:0;min-width:0;background:radial-gradient(#899fb515 1px,transparent 1px) 0 0/18px 18px,radial-gradient(ellipse at center,#334958,#0c1823 75%)}
 #sopt .dcLesson,#sopt .dcFoot{display:flex;align-items:center;gap:16px;margin:13px 20px 0}
 #sopt .dcLesson{background:#111f2ce8;padding:10px 13px;border:1px solid var(--dcLine);border-radius:9px}

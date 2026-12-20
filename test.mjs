@@ -8,7 +8,7 @@ const adapterBundle=await build({entryPoints:['src/vpn.ts'],bundle:true,platform
 const {fromAdapters}=await import('data:text/javascript;base64,'+Buffer.from(adapterBundle.outputFiles[0].contents).toString('base64'))
 const addr=address=>({address,family:'IPv4',internal:false})
 const modeBundle=await build({entryPoints:['src/mode.ts'],bundle:true,format:'esm',write:false})
-const {gameMode,soptMode}=await import('data:text/javascript;base64,'+Buffer.from(modeBundle.outputFiles[0].contents).toString('base64'))
+const {gameMode,soptMode,manualSoptMode}=await import('data:text/javascript;base64,'+Buffer.from(modeBundle.outputFiles[0].contents).toString('base64'))
 const mode=url=>gameMode(new URL(url))
 const pages='https://konrik.github.io/electromontage-pro/'
 assert.deepEqual(mode(pages),{personal:true,local:false,lab:false,practice:false,vpn:false})
@@ -26,6 +26,49 @@ assert(soptMode(new URL('file:///Workshop.html#sopt')))
 assert(soptMode(new URL('http://127.0.0.1:4190/#sopt-room')))
 assert(!soptMode(new URL('http://127.0.0.1:4191/?join=test#sopt')))
 assert(!soptMode(new URL(pages+'#lighting')))
+assert(manualSoptMode(new URL(pages+'#sopt-mount')))
+assert(manualSoptMode(new URL('file:///Workshop.html#sopt-mount-room')))
+assert(!manualSoptMode(new URL('http://127.0.0.1:4191/?join=test#sopt-mount')))
+{
+ const code=await build({stdin:{contents:"export * from './src/soptMount';export * from './src/sopt'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
+ const {emptyBuild,coldStand,fixtures,leads,fresh,cut,mount,terminate,syncBuild,interlock,restoreBuild,bend,route,lengthMm,advance,supply}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))
+ const m=emptyBuild(),s=coldStand()
+ assert.equal(fixtures.length,25);assert.equal(leads.length,42)
+ assert.equal(new Set(leads.flatMap(l=>[l.a.name,l.b.name])).size,84)
+ assert(mount(m,'QF1'));assert(cut(m,fresh(0)))
+ for(const p of fixtures)assert.equal(mount(m,p.id),'',p.id)
+ assert(mount(m,'QF1'));assert(mount(m,'DR1',true))
+ const bad=fresh(0)
+ bad.via=[[Infinity,0,0]];assert(cut(m,bad))
+ bad.via=[bend(-.67,.554),bend(-.58,.54)]
+ assert.equal(route(bad).length,4);assert(lengthMm(bad)>0)
+ for(let i=0;i<leads.length;i++){
+  const c=fresh(i);c.via=leads[i].tray
+  assert.equal(cut(m,c),'',c.mark)
+  assert(cut(m,c))
+  if(!i)assert(cut(m,{...fresh(1),mark:c.mark}))
+  const wire=m.cables[i]
+  assert(terminate(wire,1,'driver'))
+  for(const end of [0,1]){
+   assert.equal(terminate(wire,end,'strip'),'')
+   assert.equal(terminate(wire,end,'press'),'')
+   if(i===leads.length-1&&end===1)break
+   assert.equal(terminate(wire,end,'driver'),'')
+   assert(terminate(wire,end,'driver'))
+  }
+ }
+ assert(mount(m,'QF1',true));assert(mount(m,'КК2',true))
+ assert(interlock(m,s));syncBuild(m,s);assert(!s.wired[10])
+ assert.deepEqual(restoreBuild(JSON.parse(JSON.stringify(m))),m)
+ assert.equal(terminate(m.cables.at(-1),1,'driver'),'')
+ syncBuild(m,s);assert(s.wired.every(Boolean));assert(!interlock(m,s))
+ s.charger=s.battery=true;s.inputs.fill(true);advance(s,.8)
+ assert(interlock(m,s));assert.equal(supply(s).count,6)
+ s.inputs[0]=false;advance(s,.8);assert.equal(supply(s).input,1)
+ s.inputs[1]=false;advance(s,.8);assert(supply(s).discharge)
+ m.cables.pop();syncBuild(m,s);assert.equal(supply(s).count,5)
+ console.log('PASS manual DC assembly, 25 fixtures, 42 paths, 84 ends, save, interlocks, partial and full load')
+}
 {
  const code=await build({entryPoints:['src/sopt.ts'],bundle:true,format:'esm',write:false})
  const {initial,advance,supply,connect,links}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))

@@ -1,3 +1,6 @@
+export function manualSoptMode({search,hash}:Pick<Location,'search'|'hash'>){
+ return !search.startsWith('?join=')&&(hash==='#sopt-mount'||hash==='#sopt-mount-room')
+}
 export function soptMode({search,hash}:Pick<Location,'search'|'hash'>){
  return !search.startsWith('?join=')&&(hash==='#sopt'||hash==='#sopt-room')
 }

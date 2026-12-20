@@ -46,7 +46,7 @@ function plate(root:T.Object3D,x:number,y:number,z:number,w:number,h:number,str:
  root.add(m);m.position.set(x,y,z)
 }
 type Net=ReturnType<typeof supply>
-export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void){
+export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void,manual=false){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -61,6 +61,7 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
  const floor=new T.Mesh(new T.PlaneGeometry(18,18),new T.ShadowMaterial({opacity:.35}))
  floor.rotation.x=-Math.PI/2;floor.position.y=-1.15;floor.receiveShadow=true;scene.add(floor)
  const doors:T.Group[]=[],targets:T.Mesh[]=[],signals:((s:Sopt,n:Net)=>void)[]=[]
+ const pieces=new Map<string,T.Group>()
  function light(parent:T.Group,x:number,y:number,z:number,active:(s:Sopt,n:Net)=>boolean,tint=0x50ffaf,r=.014){
   const m=new T.Mesh(new T.SphereGeometry(r,12,8),new T.MeshBasicMaterial())
   m.position.set(x,y,z);parent.add(m)
@@ -72,6 +73,11 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
  }
  for(const [idx,side] of [-1,1].entries()){
   const a=assembly(scene),{root,box,knob,wire}=a
+  const sections=new Map<string,ReturnType<typeof assembly>>()
+  function part(key:string){
+   if(!sections.has(key))sections.set(key,assembly(a.root))
+   return sections.get(key)!
+  }
   root.position.x=side*.495
   box(0,-1.084,0,.973,.13,.646,slate,.006)
   box(0,-1.072,.326,.881,.068,.01,black)
@@ -89,16 +95,19 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
   box(0,1.055,.326,.96,.082,.014,slate)
   plate(root,0,1.055,.335,.79,.061,idx?'02     РАСПРЕДЕЛЕНИЕ   /   DC':'01     ВВОД   /   ЗПУ   /   АБ')
   function duct(y:number){
+   const {box}=part('КК'+(idx+1))
    box(0,y,-.12,.73,.065,.094,0x9ca9ae)
    for(let i=-16;i<=16;i++)box(i*.021,y,-.071,.009,.047,.004,0x62717a)
    box(0,y,-.065,.73,.032,.01,shell)
   }
-  function rail(y:number){
+  function rail(y:number,id:number){
+   const {box}=part('DR'+id)
    box(0,y,-.153,.764,.067,.037,steel)
    for(const d of [-1,1])box(0,y+d*.03,-.13,.76,.009,.01,ice)
    for(let i=-15;i<=15;i++)box(i*.024,y,-.133,.014,.012,.01,slate)
   }
   function breaker(x:number,y:number,id:number){
+   const {root,box,knob}=part('QF'+(id<2?id+1:id+7))
    const n=id<2?3:2,w=n*.055
    for(let i=0;i<n;i++){
     const dx=x+(i-(n-1)/2)*.055
@@ -107,7 +116,7 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
      knob(dx,y+d*.087,.065,.014,.008,slate)
      box(dx,y+d*.087,.07,.017,.003,.002,steel)
      const color=d>0?(i===0?0xbe4233:blue):(i===0?0x313840:0x207ab8)
-     wire([[dx,y+d*.109,-.013],[dx,y+d*.137,-.013],[dx+(i-1)*.016,y+d*.164,-.062],[dx+(i-1)*.016,y+d*.187,-.113]],color,.006)
+     if(!manual)wire([[dx,y+d*.109,-.013],[dx,y+d*.137,-.013],[dx+(i-1)*.016,y+d*.164,-.062],[dx+(i-1)*.016,y+d*.187,-.113]],color,.006)
     }
     box(dx,y,-.004,.053,.14,.183,0xd1dade,.003)
     box(dx,y-.017,.089,.028,.06,.012,black)
@@ -120,16 +129,19 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
    hit(root,x,y,.13,w,.226,id)
   }
   if(!idx){
-   rail(.73);duct(.91);duct(.55)
+   rail(.73,1);duct(.91);duct(.55)
    for(let i=0;i<2;i++){
     const x=i*.36-.18
     breaker(x-.081,.73,i)
+    const {root,box,knob}=part('KM'+(i+1))
     box(x+.09,.73,-.03,.135,.223,.192,slate,.008)
     box(x+.09,.73,.071,.126,.16,.038,ice,.004)
     for(let j=-1;j<=1;j++)for(const d of [-1,1])knob(x+.09+j*.041,.73+d*.09,.071,.011,.012,black)
     plate(root,x+.09,.759,.092,.107,.034,'KM'+(i+1))
     light(root,x+.09,.703,.094,(_,n)=>n.input===i)
    }
+   {
+   const {root,box}=part('ЗПУ')
    box(0,.32,-.008,.717,.326,.408,slate,.01)
    box(0,.32,.203,.705,.309,.023,shell)
    for(let j=0;j<2;j++){
@@ -140,7 +152,10 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
     light(root,x+.122,.401,.24,(_,n)=>n.rectifying)
    }
    hit(root,0,.32,.25,.7,.306,2)
-   duct(.091);rail(-.04)
+   }
+   duct(.091);rail(-.04,2)
+   {
+   const {root,box}=part('QS')
    box(0,-.045,-.009,.23,.151,.245,slate,.006)
    box(0,-.045,.126,.19,.114,.04,black)
    plate(root,0,-.013,.149,.131,.036,'АБ   /   QS')
@@ -150,13 +165,15 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
    hit(root,0,-.046,.21,.23,.163,3)
    for(const d of [-1,1]){
     for(let j=0;j<5;j++)box((.155+j*.039)*d,-.043,-.01,.034,.105,.16,j===0?orange:steel)
-    wire([[d*.077,-.104,.04],[d*.095,-.151,.1],[d*.311,-.166,.204],[d*.314,-.242,.202]],d<0?blue:0xb94134,.011)
+    if(!manual)wire([[d*.077,-.104,.04],[d*.095,-.151,.1],[d*.311,-.166,.204],[d*.314,-.242,.202]],d<0?blue:0xb94134,.011)
+   }
    }
    for(let row=0;row<3;row++){
     const y=-.334-row*.269
     box(0,y-.11,-.012,.798,.036,.558,steel)
     box(0,y-.11,.278,.798,.047,.026,shell)
     for(let i=0;i<4;i++){
+     const {root,box}=part('GB')
      const x=(i-1.5)*.192
      box(x,y,0,.181,.18,.451,0x293844,.008)
      box(x,y+.075,0,.184,.036,.464,black,.004)
@@ -168,28 +185,30 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
    }
   }else{
    for(const d of [-1,1]){
+    const {root,box,knob}=part(d===1?'Ш+':'Ш−')
     box(d*.323,.39,-.039,.037,1.094,.034,0xba7144)
     for(let i=0;i<6;i++)knob(d*.323,.872-i*.177,-.014,.012,.017,steel)
     plate(root,d*.323,.915,.008,.05,.049,d===1?'+':'−',d===1?'#ae3d34':'#126cac')
    }
    for(let j=0;j<2;j++){
     const y=.688-j*.398
-    rail(y);duct(y+.197)
+    rail(y,3+j);duct(y+.197)
     for(let i=0;i<3;i++){
      const x=(i-1)*.2,id=4+j*3+i
      breaker(x,y,id)
-     light(root,x+.07,y+.03,.043,(_,n)=>n.outputs[id-4],0x56ffab,.011)
+     light(part('QF'+(id+7)).root,x+.07,y+.03,.043,(_,n)=>n.outputs[id-4],0x56ffab,.011)
     }
    }
    duct(.086)
    for(let j=0;j<2;j++){
-    const y=-.092-j*.31;rail(y)
+    const y=-.092-j*.31;rail(y,5+j)
+    const {box,knob}=part('XT'+(j+1))
     for(let i=0;i<21;i++){
      const x=(i-10)*.032
      box(x,y,-.03,.029,.152,.158,i%7===0?orange:i%7===6?blue:0xc4d0d5)
      for(const d of [-1,1]){
       knob(x,y+.045*d,.052,.008,.008,black)
-      wire([[x,y+d*.072,.01],[x,y+d*.097,.02],[x+.008,y+d*.13,-.105]],i%7===6?blue:i%3?0x263848:0xb44536,.0037)
+      if(!manual)wire([[x,y+d*.072,.01],[x,y+d*.097,.02],[x+.008,y+d*.13,-.105]],i%7===6?blue:i%3?0x263848:0xb44536,.0037)
      }
      box(x,y,.055,.026,.021,.009,ice)
     }
@@ -205,6 +224,7 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
    }
   }
   a.finish()
+  for(const [id,section] of sections)pieces.set(id,section.finish())
   const door=assembly(root),leaf=door.root
   leaf.position.set(.49*side,0,.352);doors.push(leaf)
   const mid=-side*.482
@@ -229,44 +249,67 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
   plate(leaf,mid,-.217,.024,.25,.15,'⚡','#ffbc18','#16222b')
   door.finish()
  }
- let yaw=.13,pitch=.085,zoom=1,open=true,turn=1.96,pan=0,dirty=true
+ let yaw=.13,pitch=.085,zoom=1,open=true,turn=1.96,pan=0,sidePan=0,dirty=true
  const ray=new T.Raycaster()
  function point(e:PointerEvent){
   const rect=canvas.getBoundingClientRect()
   ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-2*(e.clientY-rect.top)/rect.height),camera)
-  return ray.intersectObjects(targets,false)[0]?.object.userData.id
+  return ray.intersectObjects(targets.filter(t=>t.parent!.visible),false)[0]?.object.userData.id
  }
- let drag:{x:number;y:number;yaw:number;pitch:number;pan:number;slide:boolean}|undefined
+ let drag:{x:number;y:number;yaw:number;pitch:number;pan:number;side:number;slide:boolean}|undefined
+ let editClick:((e:PointerEvent)=>void)|undefined
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId)
-  drag={x:e.clientX,y:e.clientY,yaw,pitch,pan,slide:e.button===2||e.shiftKey}
+  drag={x:e.clientX,y:e.clientY,yaw,pitch,pan,side:sidePan,slide:e.button===2||e.shiftKey}
  }
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointermove=e=>{
   if(!drag){
-   canvas.style.cursor=open&&turn>1.6&&point(e)!==undefined?'pointer':'grab'
+   canvas.style.cursor=!editClick&&open&&turn>1.6&&point(e)!==undefined?'pointer':'grab'
    return
   }
-  if(drag.slide)pan=T.MathUtils.clamp(drag.pan+(e.clientY-drag.y)*2.8/canvas.clientHeight/zoom,-.9,.9)
+  if(drag.slide){
+   const scale=(camera.top-camera.bottom)/canvas.clientHeight
+   pan=T.MathUtils.clamp(drag.pan+(e.clientY-drag.y)*scale,-.95,.95)
+   if(manual)sidePan=T.MathUtils.clamp(drag.side-(e.clientX-drag.x)*scale,-.95,.95)
+  }
   else{
    yaw=T.MathUtils.clamp(drag.yaw+(drag.x-e.clientX)*.008,-1.2,1.2)
-   pitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*.005,-.43,.67)
+    pitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*.005,-.43,.67)
   }
   dirty=true
  }
  canvas.onpointercancel=()=>drag=undefined
  canvas.onpointerup=e=>{
   if(drag&&!drag.slide&&open&&turn>1.6&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){
-   const id=point(e)
-   if(id!==undefined)choose(id)
+   if(editClick)editClick(e)
+   else{
+    const id=point(e)
+    if(id!==undefined)choose(id)
+   }
   }
   drag=undefined
  }
- canvas.onwheel=e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.8,2.65);dirty=true}
+ canvas.onwheel=e=>{
+  e.preventDefault()
+  const next=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.8,manual?6:2.65)
+  if(manual){
+   const k=(1-zoom/next)*2
+   sidePan=T.MathUtils.clamp(sidePan+(e.offsetX/canvas.clientWidth-.5)*camera.right*k,-.95,.95)
+   pan=T.MathUtils.clamp(pan+(.5-e.offsetY/canvas.clientHeight)*camera.top*k,-.95,.95)
+  }
+  zoom=next;dirty=true
+ }
  new ResizeObserver(()=>dirty=true).observe(canvas)
  return {
+  scene,camera,pieces,
+  invalidate(){dirty=true},
+  editing(callback?:typeof editClick){editClick=callback},
+  focus(x:number,y:number,z:number){
+   yaw=.025;pitch=.034;pan=y;sidePan=x;zoom=z;dirty=true
+  },
   showDoors(value:boolean){open=value},
-  reset(){yaw=.13;pitch=.085;pan=0;zoom=1;dirty=true},
+  reset(){yaw=.13;pitch=.085;pan=0;sidePan=0;zoom=1;dirty=true},
   sync(s:Sopt){const n=supply(s);signals.forEach(f=>f(s,n));dirty=true},
   render(dt:number){
    const w=canvas.clientWidth,h=canvas.clientHeight
@@ -282,9 +325,10 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
    if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false)
    const span=Math.max(2.74,3.47*h/w)/zoom
    camera.top=span/2;camera.bottom=-span/2;camera.right=span*w/h/2;camera.left=-camera.right
-   camera.position.set(6*Math.sin(yaw),6*Math.tan(pitch)+pan,6*Math.cos(yaw))
-   camera.lookAt(0,pan,0);camera.updateProjectionMatrix()
+   camera.position.set(sidePan+6*Math.sin(yaw),6*Math.tan(pitch)+pan,6*Math.cos(yaw))
+   camera.lookAt(sidePan,pan,0);camera.updateProjectionMatrix()
    renderer.render(scene,camera)
+   return true
   }
  }
 }
