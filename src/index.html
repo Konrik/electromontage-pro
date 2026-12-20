@@ -57,8 +57,9 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
 <button id="bookOpen" aria-label="Журнал работ"><svg viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4M9 3h6v4H9zM8 12h8M8 16h5"/></svg><span id="bookTitle">Журнал работ</span><kbd>J</kbd></button>
 <button id="quick"><svg viewBox="0 0 24 24"><path d="M5 5h10a4 4 0 1 1 0 8H8a3 3 0 1 0 0 6h11M3 3v4m18 10v4"/></svg><span id="quickLabel">Практика проводки</span><kbd>P</kbd></button>
 <button id="testQuick"><svg viewBox="0 0 24 24"><path d="M3 17a10 10 0 1 1 18 0M12 15l5-6M5 20h14"/><circle cx="12" cy="15" r="1.7"/></svg>Испытания<kbd>T</kbd></button>
+<button id="inspectOpen"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>Осмотр деталей<kbd>I</kbd></button>
 <button id="beacon" hidden title="Подойти"><span></span></button>
-<div id="target" hidden><button id="use"><kbd>E</kbd><span id="action"></span></button><button id="shut" hidden><kbd>R</kbd>Закрыть</button></div>
+<div id="target" hidden><span id="trayHint"></span><button id="use"><kbd>E</kbd><span id="action"></span></button><button id="shut" hidden><kbd>R</kbd>Закрыть</button></div>
 <button id="held" hidden></button>
 <div class="keys" id="keys">
 <div class="pair"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Ходьба</div>
@@ -91,7 +92,7 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
 <div id="pause" hidden><div class="card">
 <div class="row"><h1>Меню</h1><button id="close" aria-label="Закрыть">✕</button></div>
 <small id="mode"></small>
-<p>Забери детали на левом верстаке. Перед ЩР-01 нажми <kbd>E</kbd>, чтобы открыть дверь, и ещё раз для монтажа. <kbd>R</kbd> закрывает шкаф.</p>
+<p>На левом верстаке наведи мышь на секцию. ЛКМ — взять деталь, ПКМ — осмотреть. Клавиша <kbd>I</kbd> открывает осмотр из любой точки цеха. Перед ЩР-01 нажми <kbd>E</kbd>, чтобы открыть дверь, и ещё раз для монтажа. <kbd>R</kbd> закрывает шкаф.</p>
 <p id="contextHelp"><kbd>T</kbd> открывает стенд с мультиметром. <kbd>P</kbd> открывает отдельную практику на собранном щите. В шкафу переключай монтаж и проводку клавишей <kbd>V</kbd>. Для работы инструментом удерживай левую кнопку на отмеченной точке.</p>
 <hr>
 <label class="row">Графика<select id="quality"><option value="high">Детальная</option><option value="fast">Облегчённая</option></select></label>
@@ -105,7 +106,7 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
 </div></div>
 <section id="station" hidden aria-label="Рабочее место">
  <div class="stationHead">
-  <button id="leave" title="Вернуться в цех (Esc)"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>В цех</button>
+  <button id="leave" title="Вернуться в цех (Esc)"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span id="leaveText">В цех</span></button>
   <div class="stationTitle"><small id="overline"></small><h1 id="screenTitle"></h1></div>
   <div id="buildTabs" hidden><button id="partsTab">Монтаж</button><button id="wireTab">Проводка</button><button id="testTab">Испытания</button></div>
   <button id="teamChat" hidden title="Чат комнаты (C)">Чат</button>
@@ -142,12 +143,33 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
    </div>
   </aside>
   <div class="stage">
+   <div id="partHeader" hidden>
+    <div><small id="code"></small><h2 id="partName"></h2></div>
+    <div id="angles" role="group" aria-label="Ракурс модели">
+     <button data-angle="iso" title="Общий вид">3D</button><button data-angle="front">Спереди</button><button data-angle="side">Сбоку</button><button data-angle="back">Сзади</button>
+    </div>
+   </div>
    <div id="instruction"><div><b id="taskTitle"></b><span id="taskHelp"></span></div><button id="scheme" class="sub">Чертёж</button></div>
-   <div id="viewport"><canvas id="studio" aria-label="Осмотр детали и монтажная панель"></canvas><div id="places"></div><div id="wiring" hidden></div><div id="terminals" hidden></div><div id="holdRing" hidden></div><div id="floating"></div></div>
+   <div id="viewport"><canvas id="studio" aria-label="Осмотр детали и монтажная панель"></canvas><div id="places"></div><div id="wiring" hidden></div><div id="terminals" hidden></div><div id="holdRing" hidden></div><div id="floating"></div>
+    <div id="partPins" hidden></div>
+   </div>
    <div id="testBar" hidden></div>
    <div id="toolDock" hidden></div>
    <div id="toolrow"><button id="toolSound" aria-label="Звук инструментов" title="Включить звук"></button><span id="controls"></span><div class="zoom"><button id="minus" aria-label="Отдалить">−</button><button id="scale" title="Сбросить вид">100%</button><button id="plus" aria-label="Приблизить">+</button></div></div>
-   <div id="detail"><div><small id="code"></small><h2 id="partName"></h2><p id="description"></p></div><div id="partActions"><button id="take" class="cta"></button><button id="put" class="sub">Вернуть 1 шт.</button></div></div>
+   <div id="detail">
+    <div id="partInfo">
+     <small>УЧЕБНЫЙ МАКЕТ</small><p id="description"></p>
+     <div id="dimensions"></div>
+     <div class="infoLabel"><small>УЗЛЫ МОДЕЛИ</small><button id="showPins" aria-pressed="true">Метки</button></div>
+     <div id="features"></div>
+     <div id="featureInfo" aria-live="polite"></div>
+     <button id="demoLever" hidden></button>
+     <div class="infoLabel"><small>ПО ЧЕРТЕЖУ · ЩР-01</small><span id="fittedCount"></span></div>
+     <div id="partPlan"></div>
+    </div>
+    <div id="mountedInfo" hidden></div>
+    <div id="partActions"><button id="take" class="cta"></button><button id="put" class="sub">Вернуть 1 шт.</button></div>
+   </div>
   </div>
  </div>
 </section>

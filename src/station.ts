@@ -6,12 +6,13 @@ import {MeterDesk} from './meter'
 import {solve} from './electric'
 import {Indicators} from './models'
 import {Session} from './session'
+import {Inspection} from './inspection'
 import {Toolkit} from './tools'
 import {CableDesk} from './cableDesk'
 import {Leads} from './leads'
 import {Tool,drivers,jobReady,jobs} from './wiring'
 
-type Mode='bench'|'bag'|'build'
+type Mode='bench'|'bag'|'build'|'inspect'
 const el=(s:string)=>document.getElementById(s)!
 const btn=(s:string)=>el(s) as HTMLButtonElement
 const show=(s:string,on:boolean)=>el(s).hidden=!on
@@ -39,13 +40,16 @@ export class Station{
  private previews=new Map<Kind,T.Group>()
  private ghost?:T.Group
  private dirty=true;private last='';private lastRevision=-1;private W=0;private H=0;private scale=1
- private moved=false;private held=false;private prevX=0;private prevY=0
+ private inspection:Inspection
+ private panelView?:{part:Part;selection:Kind;zoom:number;offset:T.Vector2}
+ private held=false;private prevX=0;private prevY=0
  private pending?:{part:Part;remove:boolean;rev:number;time:number}
  private tiles=new Map<Kind,HTMLButtonElement>()
  private dragKind?:Kind
  get build(){return this.mode==='build'}
  get depot(){return this.mode==='bench'}
  constructor(private session:Session,private onClose:()=>void,private travel:(dest:'bench'|'cabinet')=>void,private notify:(msg:string)=>void,private audio:()=>void,sound:(tool:Tool)=>void,meterSound:(s:string)=>void){
+  this.inspection=new Inspection(()=>{this.offset.set(0,0);this.zoomTo(1)},audio)
   this.renderer.shadowMap.enabled=true
   this.renderer.shadowMap.type=T.PCFSoftShadowMap
   this.scene.add(this.panel)
@@ -87,7 +91,7 @@ export class Station{
   this.kit.onChange=()=>{if(drivers(this.kit.tool))this.driver=this.kit.tool;this.refresh()}
   btn('partsTab').onclick=()=>this.switchWork(false)
   btn('wireTab').onclick=()=>this.switchWork(true)
-  btn('leave').onclick=()=>this.close()
+  btn('leave').onclick=()=>this.back()
   btn('scheme').onclick=()=>{this.hints=!this.hints;this.refresh()}
   btn('remove').onclick=()=>{this.remove=!this.remove;this.refresh()}
   btn('takeAll').onclick=()=>this.session.send({kind:'take',item:'all'})
@@ -106,7 +110,7 @@ export class Station{
   }
   btn('minus').onclick=()=>this.zoomTo(this.zoom/1.22)
   btn('plus').onclick=()=>this.zoomTo(this.zoom*1.22)
-  btn('scale').onclick=()=>{this.offset.set(0,0);this.orient();this.zoomTo(1)}
+  btn('scale').onclick=()=>{this.offset.set(0,0);if(!this.build)this.inspection.reset();this.zoomTo(1)}
   view.onwheel=e=>{e.preventDefault();this.zoomTo(this.zoom*(e.deltaY<0?1.14:1/1.14),e.clientX,e.clientY)}
   view.oncontextmenu=e=>e.preventDefault()
   const canvas=this.renderer.domElement
@@ -118,13 +122,13 @@ export class Station{
    if(!this.held)return
    const dx=e.clientX-this.prevX,dy=e.clientY-this.prevY
    this.prevX=e.clientX;this.prevY=e.clientY
-   if(this.build){
+   if(this.build||e.buttons===2){
     this.offset.x+=dx;this.offset.y+=dy;this.layout()
    }else{
     const m=this.previews.get(this.selected)!
     m.rotateOnWorldAxis(new T.Vector3(0,1,0),dx*.012)
     m.rotateOnWorldAxis(new T.Vector3(1,0,0),dy*.012)
-    this.moved=this.dirty=true
+    this.inspection.drag();this.dirty=true
    }
   }
   canvas.onpointerup=canvas.onpointercancel=()=>this.held=false
@@ -140,7 +144,8 @@ export class Station{
   else{this.desk.leave();this.kit.tool=this.driver}
   this.refresh()
  }
- open(mode:Mode){
+ open(mode:Mode,item?:Kind){
+  this.panelView=undefined
   this.active=true;this.mode=mode;ui.hidden=false;this.remove=false;this.hints=true;this.pending=undefined
   this.zoom=1;this.offset.set(0,0);this.held=false;this.last=''
   const p=this.session.me,w=this.session.world
@@ -149,18 +154,34 @@ export class Station{
   this.kit.cancel()
   if(this.wiring)this.desk.start()
   else this.kit.tool=this.driver
-  this.selected=(this.build?nextPart(w.parts,p.bag)?.kind:mode==='bag'?p.hand:undefined)
+  this.selected=item??(this.build?nextPart(w.parts,p.bag)?.kind:mode==='bag'?p.hand:undefined)
     ??kinds.find(k=>(this.depot?stock(w):p.bag)[k])??'rail'
-  this.orient()
+  if(!this.build)this.inspection.open(this.selected,this.previews.get(this.selected)!)
   this.refresh(true)
+ }
+ private inspectMounted(part:Part){
+  this.panelView={part,selection:this.selected,zoom:this.zoom,offset:this.offset.clone()}
+  this.mode='inspect'
+  this.kit.cancel()
+  this.pick(part.kind)
+ }
+ private back(){
+  const saved=this.panelView
+  if(!saved)return this.close()
+  this.panelView=undefined
+  this.mode='build';this.selected=saved.selection
+  this.zoom=saved.zoom;this.offset.copy(saved.offset);this.held=false
+  if(this.session.world.power.feed)this.switchWork(false,true)
+  else this.refresh(true)
  }
  close(){if(!this.active)return;this.active=false;ui.hidden=true;this.meter.leave();this.kit.cancel();this.desk.leave();this.hideGhost();this.onClose()}
  changeOrder(){
   this.desk.resetDrafts()
+  if(this.panelView)this.close()
   if(this.active){this.meter.leave();this.hideGhost();this.desk.leave();this.open(this.mode)}
  }
  key(code:string){
-  if(code==='Escape'||code==='Tab')return this.close()
+  if(code==='Escape'||code==='Tab'||code==='KeyI'&&!this.build)return this.back()
   if(code==='KeyT'&&this.build)return this.switchWork(false,true)
   if(code==='KeyM'&&this.build&&!this.testing)btn('scheme').click()
   if(code==='KeyV'&&this.build)return this.switchWork(!this.wiring)
@@ -175,21 +196,19 @@ export class Station{
   if(code==='KeyR'&&this.build)btn('remove').click()
   if(code==='KeyG'&&!btn('route').hidden)btn('route').click()
  }
- private orient(){
-  this.moved=false
-  this.previews.get(this.selected)!.rotation.set(.23,-.42,this.selected==='rail'?.33:0)
- }
  private pick(k:Kind){
   this.selected=k;this.remove=false
-   if(!this.build){this.zoom=1;this.orient()}
+  if(!this.build){
+   this.zoom=1;this.offset.set(0,0);this.inspection.open(k,this.previews.get(k)!)
+  }
   this.refresh()
  }
  private zoomTo(z:number,x?:number,y?:number){
   const next=clamp(z,this.build?1:.55,this.build?3:2.6)
-  if(this.build){
+  if(this.build||next>1){
    const b=view.getBoundingClientRect(),rx=x===undefined?0:x-b.left-b.width/2,ry=y===undefined?0:y-b.top-b.height/2
    this.offset.set(rx+(this.offset.x-rx)*next/this.zoom,ry+(this.offset.y-ry)*next/this.zoom)
-  }
+  }else this.offset.set(0,0)
   this.zoom=next;this.layout()
  }
  private layout(){
@@ -199,16 +218,17 @@ export class Station{
    this.renderer.setPixelRatio(Math.min(2,devicePixelRatio))
    this.renderer.setSize(w,h,false);this.W=w;this.H=h
   }
-  const span=this.build?Math.min(w/1.125,h/.943):Math.min(w/2.63,h/2.13)
+  const freeWidth=Math.max(w*.65,w-86)
+  const span=this.build?Math.min(w/1.125,h/.943):Math.min(freeWidth/(this.selected==='rail'?2.3:1.95),h/(this.selected==='rail'?2.34:2.12))
   this.scale=span*this.zoom
-  const mx=Math.max(0,(this.scale*1.11-w)/2),my=Math.max(0,(this.scale*.96-h)/2)
+  const mx=Math.max(0,this.build?(this.scale*1.11-w)/2:this.scale-span),my=Math.max(0,this.build?(this.scale*.96-h)/2:this.scale-span)
   this.offset.x=clamp(this.offset.x,-mx,mx);this.offset.y=clamp(this.offset.y,-my,my)
   const c=this.camera
   c.left=-w/2/this.scale;c.right=-c.left;c.top=h/2/this.scale;c.bottom=-c.top
   c.position.set(-this.offset.x/this.scale,(this.build?1.295:0)+this.offset.y/this.scale,3)
   c.updateProjectionMatrix();this.dirty=true
   text('scale',Math.round(this.zoom*100)+'%')
-  if(this.build)text('controls',this.zoom>1?'Тяни фон для сдвига  ·  ПКМ — снять  ·  Нажми на % для сброса':'ЛКМ — установка  ·  ПКМ — снять  ·  Колесо — масштаб')
+  if(this.build)text('controls',this.zoom>1?'Тяни фон для сдвига  ·  ПКМ — снять  ·  Нажми на % для сброса':'ЛКМ — установка или осмотр  ·  ПКМ — снять  ·  Колесо — масштаб')
   this.targets()
  }
  private hideGhost(){
@@ -255,7 +275,7 @@ export class Station{
    const preview=()=>{
     this.hideGhost()
     if(exists){
-     text('floating',this.remove?(error||'Снять · '+name):name+' · '+(mark(p)?'По чертежу':'Вне чертежа')+' · ПКМ — снять')
+     text('floating',this.remove?(error||'Снять · '+name):name+' · '+(mark(p)?'По чертежу':'Вне чертежа')+' · ЛКМ — осмотр · ПКМ — снять')
      return
     }
     if(this.remove)return
@@ -268,7 +288,7 @@ export class Station{
    b.onclick=()=>{
     if(exists){
      if(this.remove)this.apply(p,true)
-     else this.notify(name+' · '+catalog[p.kind].name+' · '+(mark(p)?'По чертежу':'Вне чертежа')+'. ПКМ — снять')
+     else this.inspectMounted(p)
     }else if(!this.remove){
      if(error)this.notify(error)
      else this.apply(p)
@@ -332,7 +352,12 @@ export class Station{
  private refresh(first=false){
   const w=this.session.world,p=this.session.me,b=stock(w),bag=p.bag
   const n=amount(bag),available=amount(b),correct=score(w.parts),done=correct===total
-  const build=this.build,depot=this.depot
+  const build=this.build,depot=this.depot,focus=this.panelView?.part
+  ui.classList.toggle('inspecting',!build)
+  show('partHeader',!build)
+  if(build)show('partPins',false)
+  show('partActions',!focus)
+  show('mountedInfo',!!focus)
   show('buildTabs',build)
   show('meterAside',this.testing);show('terminals',this.testing);show('testBar',this.testing);show('feed',this.testing)
   ui.classList.toggle('testing',this.testing)
@@ -349,14 +374,17 @@ export class Station{
   this.leads.group.visible=build
   this.leads.sync(w.wires,this.wiring||this.testing||done)
   if(!this.wiring)this.kit.configure(build&&!this.testing&&(this.selected==='screw'||this.remove),false,this.driver)
-  text('screenTitle',build?'Монтажная панель':depot?'Верстак':'Инвентарь')
+  text('screenTitle',build?'Монтажная панель':focus?'Осмотр деталей':depot?'Верстак':'Инвентарь')
+  text('leaveText',focus?'К монтажу':depot?'К столу в 3D':'В цех')
+  el('leave').title=focus?'Вернуться к монтажу (Esc)':depot?'Выбирать детали прямо на столе (Esc)':'Вернуться в цех (Esc)'
   text('overline',build?(this.session.practice?(this.session.lab?'ЩР-01   /   СТЕНД':'ЩР-01   /   ПРАКТИКА'):'ЩР-01   /   УЧЕБНЫЙ МАКЕТ'):depot?'МАСТЕРСКАЯ 01   /   КОМПЛЕКТАЦИЯ':'МАСТЕРСКАЯ 01   /   ОСМОТР')
-  text('summaryTitle',build?'По чертежу':'В инвентаре')
-  text('summaryCount',(build?correct:n)+' / '+total);el('progressBar').style.width=(build?correct:n)*100/total+'%'
-  text('listTitle',depot?'НА ВЕРСТАКЕ':'ДЕТАЛИ')
-  text('listSide',depot?available+' шт.':n+' шт.')
+  const progress=build||focus?correct:n
+  text('summaryTitle',build||focus?'По чертежу':'В инвентаре')
+  text('summaryCount',progress+' / '+total);el('progressBar').style.width=progress*100/total+'%'
+  text('listTitle',focus?'НА ПАНЕЛИ':depot?'НА ВЕРСТАКЕ':'ДЕТАЛИ')
+  text('listSide',(focus?w.parts.length:depot?available:n)+' шт.')
   for(const [k,tile] of this.tiles){
-   const qty=depot?b[k]:bag[k]
+   const qty=focus?w.parts.filter(p=>p.kind===k).length:depot?b[k]:bag[k]
    tile.setAttribute('aria-pressed',String(!this.remove&&this.selected===k))
    tile.setAttribute('aria-label',catalog[k].name+' · '+qty+' шт.')
    tile.dataset.zero=String(!qty);tile.draggable=build&&qty>0
@@ -366,7 +394,7 @@ export class Station{
   show('takeAll',depot&&available>0)
   text('takeAll',available===total?'Забрать весь комплект':'Забрать остаток · '+available)
   show('returnAll',depot&&n>0)
-  show('route',(!depot&&!build)||(depot&&(n>0||done))||(build&&!n&&!done&&available>0))
+  show('route',!focus&&((!depot&&!build)||(depot&&(n>0||done))||(build&&!n&&!done&&available>0)))
   text('route',depot||n||w.parts.length===total?'К шкафу ЩР-01  →':'К верстаку  →')
   show('remove',build);btn('remove').classList.toggle('on',this.remove)
   btn('remove').disabled=!w.parts.length
@@ -392,8 +420,9 @@ export class Station{
    else if(this.wiring)this.desk.updateSidebar()
   }else{
    const k=this.selected
-   text('controls','Вращай мышью  ·  Колесо — масштаб  ·  1–5 — выбор')
-   text('code',catalog[k].tag.toUpperCase()+'   /   УЧЕБНЫЙ МАКЕТ')
+   this.inspection.update(w.parts,focus)
+   text('controls','ЛКМ — вращение  ·  ПКМ — сдвиг при увеличении')
+   text('code',catalog[k].tag.toUpperCase())
    text('partName',catalog[k].name);text('description',catalog[k].note)
    show('put',depot&&!!bag[k])
    const have=depot?b[k]:bag[k]
@@ -405,7 +434,7 @@ export class Station{
  frame(dt:number,stamp:string){
   if(!this.active)return
   const w=this.session.world,p=this.session.me
-  if(this.build&&!canBuild(w,p)||this.depot&&!bench(p)){
+  if((this.build||this.panelView)&&!canBuild(w,p)||this.depot&&!bench(p)){
    this.close();this.notify('Рабочее место недоступно');return
   }
   if(this.build&&w.power.feed&&!this.testing)this.switchWork(false,true)
@@ -415,7 +444,7 @@ export class Station{
   }
   this.kit.tick()
   if(stamp!==this.last){
-   if(this.pending&&this.pending.rev!==w.rev){
+   if(this.build&&this.pending&&this.pending.rev!==w.rev){
     const {part,remove}=this.pending
     if(has(w.parts,part)!==remove){
      this.audio()
@@ -429,10 +458,11 @@ export class Station{
   }
   if(this.W!==view.clientWidth||this.H!==view.clientHeight)this.layout()
   if(this.build){if(this.mounted.step(dt))this.dirty=true}
-  else if(!this.moved){
-   const m=this.previews.get(this.selected)!
-   m.rotation.y=-.42+.135*Math.sin(performance.now()*.001);this.dirty=true
+  else if(this.inspection.step(dt))this.dirty=true
+  if(this.dirty){
+   this.renderer.render(this.scene,this.camera)
+   if(!this.build)this.inspection.project(this.camera,this.W,this.H)
+   this.kit.paint(this.W,this.H);this.dirty=false
   }
-  if(this.dirty){this.renderer.render(this.scene,this.camera);this.kit.paint(this.W,this.H);this.dirty=false}
  }
 }

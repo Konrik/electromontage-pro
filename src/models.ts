@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {reflection} from './materials'
 import {Power} from './electric'
-import {Kind,Part,position,railLength,pitch,kinds,physical,panelZ,mark} from './kit'
+import {Kind,Part,position,railLength,pitch,kinds,physical,panelZ,mark,catalog} from './kit'
 export function mountAtScale(g:T.Group){
  g.scale.set(physical.x,physical.y,physical.z)
  g.position.set(0,physical.center-1.295*physical.y,physical.back-panelZ*physical.z)
@@ -51,7 +51,7 @@ function factory(){
   }
   return group
  }
- return {box,disc,head,finish}
+ return {box,disc,head,finish,add}
 }
 function rail(){
  const {box,finish}=factory()
@@ -62,21 +62,55 @@ function rail(){
   box(0,.031*s,.024,railLength,.014,.004,s===1?0xfafcfe:0x8997a5,steel)
   box(0,.025*s,.026,railLength,.003,.001,0x586776,steel)
  }
- const stride=railLength/23
- for(let i=0;i<=23;i++)box((i-11.5)*stride+(i===0?.002:i===23?-.002:0),0,.002,i===0||i===23?.008:.015,.017,.004,0x8195a6,steel)
+ // Centre the first and last slots on the two screw axes.
+ const end=position({kind:'screw',row:0,at:1}).x,stride=end/10
+ for(let i=-10;i<10;i++)box((i+.5)*stride,0,.002,stride-.022,.017,.004,0x8195a6,steel)
+ const cap=railLength/2-end-.011
+ for(const sign of [-1,1])box(sign*(railLength-cap)/2,0,.002,cap,.017,.004,0x8195a6,steel)
  return finish()
 }
 function screw(){
- const {disc,head,finish}=factory()
- disc(0,0,-.024,.007,.048,0x687d8c)
- for(let i=0;i<14;i++)disc(0,0,-.046+i*.0032,.0087,.00145,0xc0cbd0)
+ const {disc,head,finish,add}=factory()
+ disc(0,0,-.024,.0067,.048,0x687d8c)
+ // Continuous helical crest around the shank.
+ const turns=14,points=Array.from({length:turns*16+1},(_,i)=>{
+  const a=i*PI/8
+  return new T.Vector3(.00755*Math.cos(a),.00755*Math.sin(a),-.046+i*.0032/16)
+ })
+ add(new T.TubeGeometry(new T.CatmullRomCurve3(points),turns*24,.00114,5,false),0,0,0,0xc0cbd0,steel)
  disc(0,0,.002,.023,.004,0xa7b4c2)
  disc(0,0,.008,.016,.009,0x8197a5,steel,6)
  head(0,0,.013,.014)
  return finish()
 }
 function breaker(n:number){
- const {box,disc,head,finish}=factory(),width=pitch*n-.0007
+ const {box,disc,head,finish,add}=factory(),width=pitch*n-.0007
+ const side=tag(384,512,g=>{
+  g.fillStyle='#d8dede';g.fillRect(0,0,384,512)
+  g.fillStyle='#354858';g.font='900 58px Arial';g.fillText('ЭМ',24,74)
+  g.font='bold 30px Arial';g.fillText('ЩР-01',244,71)
+  g.fillStyle='#f77a26';g.fillRect(24,95,336,10)
+  g.fillStyle=g.strokeStyle='#415568';g.lineWidth=5;g.textAlign='center'
+  for(let j=0;j<n;j++){
+   const u=192+(j-(n-1)/2)*104
+   g.fillText(String(j*2+1),u,156);g.fillText(String(j*2+2),u,412)
+   g.beginPath();g.moveTo(u,171);g.lineTo(u,221);g.moveTo(u-34,214);g.lineTo(u,292);g.lineTo(u,366);g.stroke()
+   g.strokeRect(u-14,309,28,29)
+  }
+  g.font='bold 28px Arial';g.fillText('УЧЕБНЫЙ МАКЕТ',192,476)
+ })
+ for(const s of [-1,1]){
+  const face=s*width/2
+  add(new T.PlaneGeometry(.063,.084).rotateY(s*PI/2),face,0,.045,ivory,side)
+  for(const t of [-1,1]){
+   for(const z of [.015,.075]){
+    add(new T.CylinderGeometry(.008,.008,.003,24).rotateZ(PI/2),face-s*.0015,t*.106,z,0x66747b)
+    add(new T.CylinderGeometry(.0055,.0055,.003,24).rotateZ(PI/2),face-s*.00145,t*.106,z,edge,steel)
+   }
+   for(let j=0;j<5;j++)box(face-s*.001,t*(.061+.006*j),.046,.002,.0026,.039,0x65727b)
+   box(face-s*.001,t*.051,.046,.002,.001,.078,0x94a8ae)
+  }
+ }
  const label=tag(n*256,256,g=>{
   g.fillStyle='#f0f3ef';g.fillRect(0,0,n*256,256)
   g.textAlign='left';g.fillStyle='#1b3c58';g.font='900 60px Arial'
@@ -94,7 +128,19 @@ function breaker(n:number){
  })
  for(let i=0;i<n;i++){
   const x=pitch*(i-(n-1)/2)
-  box(x,0,.046,.05635,.251,.091,0xcbd2d5,polymer,.0035)
+  box(x,0,.046,.055,.251,.091,0xbac5ca,polymer,.0035)
+  // Moulded rear ribs, clip guides and release tongue.
+  for(const s of [-1,1]){
+   box(x+s*.021,0,-.001,.004,.224,.006,grey)
+   for(const t of [-1,1])disc(x+s*.017,t*.113,-.002,.004,.006,0x425361)
+   box(x+s*.014,-.084,-.005,.004,.064,.012,0x657481)
+   box(x,s*.043,-.0125,.046,.009,.012,0x273844,polymer,.001)
+   box(x,s*.043,-.0186,.032,.003,.0008,grey)
+  }
+  for(let j=0;j<5;j++)box(x,.07+j*.007,-.002,.031,.003,.006,0x8396a3)
+  box(x,-.084,-.006,.022,.06,.013,orange,polymer,.001)
+  box(x,-.111,-.008,.03,.022,.015,0xdd531f,polymer,.002)
+  box(x,-.111,-.016,.019,.007,.002,black)
   for(let j=0;j<5;j++)box(x-.018+.009*j,-.112,.112,.005,.012,.002,0x929da5,polymer,.001)
   for(const s of [-1,1]){
    box(x,s*.122,.06,.055,.011,.058,0xa5b0b5,polymer,.001)
@@ -107,11 +153,10 @@ function breaker(n:number){
    head(x,s*.093,.113,.012)
    box(x,s*.119,.062,.025,.002,.034,black)
    box(x,s*.120,.062,.021,.001,.025,0x826433)
-   box(x,s*.046,-.009,.049,.026,.020,0x47535c)
+   box(x,s*.051,-.005,.049,.021,.012,0x47535c,polymer,.002)
   }
-  box(x,-.111,.016,.034,.033,.02,0xc63e20,polymer,.003)
   for(const s of [-1,1]){
-   box(x+s*.024,0,.124,.003,.177,.018,0xb8c6c7,polymer,.0015)
+   box(x+s*.024,0,.124,.003,.134,.018,0xb8c6c7,polymer,.0015)
    for(const k of [-1,1])disc(x+s*.021,k*.116,.11,.0026,.002,0x495863)
   }
   box(x,-.124,.027,.02,.006,.003,black)
@@ -149,8 +194,12 @@ function terminal(){
    head(x,v*.044,.091,.0074)
    box(x,v*.068,.089,.014,.015,.003,0x24313a)
    box(x,v*.068,.091,.009,.009,.002,0x9f8050)
-   box(x,v*.054,-.006,.025,.025,.014,black)
+   box(x,v*.054,-.005,.025,.025,.012,black,polymer,.0015)
+   box(x,v*.046,-.011,.021,.005,.004,grey)
+   for(let i=0;i<4;i++)box(x+s*.012,v*(.03+i*.009),.039,.003,.004,.055,0x1a3446)
   }
+  for(const dx of [-.009,.009])box(x+dx,0,-.001,.003,.145,.004,0x51616d)
+  box(x,-.065,-.007,.015,.027,.011,orange,polymer,.001)
  }
  return finish()
 }
@@ -282,9 +331,25 @@ export class Installed{
   return changed
  }
 }
+// Coordinates in metres, relative to the centre of the parts tray.
+const bins:Record<Kind,{x:number;width:number;label:string}>={
+ rail:{x:-.593,width:.37,label:'DIN'},
+ screw:{x:-.295,width:.19,label:'ВИНТ'},
+ main:{x:-.065,width:.20,label:'QF1'},
+ single:{x:.201,width:.266,label:'QF2–4'},
+ block:{x:.565,width:.39,label:'XT1–4'}
+}
+const trayX=-3.16,trayZ=-3.058,trayY=.977
 export class Workbench{
  group=new T.Group()
  samples:Record<Kind,T.Group[]>= {rail:[],screw:[],main:[],single:[],block:[]}
+ private highlight=new T.Mesh(new T.PlaneGeometry(1,.385),new T.MeshBasicMaterial({
+  color:0xffa544,transparent:true,opacity:.34,depthWrite:false
+ }))
+ private hit=new T.Vector3()
+ private limits=new Map<Kind,T.Box3[]>()
+ private surface=new T.Plane(new T.Vector3(0,1,0),-trayY)
+ private selected?:Kind
  constructor(scene:T.Scene){
   scene.add(this.group)
   const {box,finish}=factory()
@@ -294,17 +359,62 @@ export class Workbench{
    box(-3.16+s*.816,.981,-3.058,.01,.024,.52,0xf3872c)
   }
   this.group.add(finish())
-  const add=(k:Kind,x:number,z:number,flat=false)=>{
+  const mat=new T.Mesh(new T.PlaneGeometry(1.6,.48),tag(2048,614,g=>{
+   g.fillStyle='#183238';g.fillRect(0,0,2048,614)
+   g.fillStyle='#28484b'
+   for(let x=0;x<2048;x+=32)for(let y=0;y<614;y+=32)g.fillRect(x,y,3,3)
+   g.lineWidth=3;g.textAlign='center'
+   for(const k of kinds){
+    const {x,width,label}=bins[k],cx=1024+x*1280
+    g.strokeStyle='#759795';g.strokeRect(cx-width*640,60,width*1280,494)
+    g.fillStyle='#345153';g.fillRect(cx-width*640,454,width*1280,100)
+    g.fillStyle='#e5efdc';g.font='bold 52px Arial';g.fillText(label,cx,524)
+    g.fillStyle='#ffa24c';g.fillRect(cx-30,56,60,10)
+   }
+  }))
+  mat.rotation.x=this.highlight.rotation.x=-Math.PI/2
+  mat.position.set(trayX,trayY,trayZ);mat.receiveShadow=true
+  this.highlight.visible=false
+  this.group.add(mat,this.highlight)
+  const add=(k:Kind,x:number,z:number)=>{
    const m=model(k)
    m.scale.set(physical.x,physical.y,physical.z)
-   if(flat)m.rotation.x=-Math.PI/2
-   m.position.set(x,.977-new T.Box3().setFromObject(m).min.y,z)
+   m.rotation.x=-Math.PI/2
+   m.position.set(trayX+bins[k].x+x,trayY+.001-new T.Box3().setFromObject(m).min.y,trayZ+z)
    this.samples[k].push(m);this.group.add(m)
   }
-  add('rail',-3.32,-3.12,true);add('rail',-3.32,-3.05,true)
-  for(let i=0;i<4;i++){add('screw',-3.43+i*.032,-2.916,true);add('block',-3.236+i*.031,-2.926,true)}
-  add('main',-3.072,-3.07,true)
-  for(let i=0;i<3;i++)add('single',-3.01+i*.034,-3.07,true)
+  for(const k of kinds)for(let i=0;i<catalog[k].qty;i++){
+   const offset=i-(catalog[k].qty-1)/2
+   if(k==='rail')add(k,0,offset*.092-.03)
+   else if(k==='screw')add(k,i%2?.028:-.028,i<2?-.068:.008)
+   else add(k,offset*.056,-.03)
+  }
+  for(const k of kinds)this.limits.set(k,this.samples[k].map(m=>new T.Box3().setFromObject(m)))
+ }
+ pick(ray:T.Ray){
+  // Tall components can project outside their painted bin at an oblique angle.
+  let nearest=Infinity,item:Kind|undefined
+  for(const k of kinds){
+   const boxes=this.limits.get(k)!
+   for(let i=0;i<boxes.length;i++){
+    if(!this.samples[k][i].visible||!ray.intersectBox(boxes[i],this.hit))continue
+    const d=this.hit.distanceToSquared(ray.origin)
+    if(d<nearest){nearest=d;item=k}
+   }
+  }
+  if(item)return item
+  const p=ray.intersectPlane(this.surface,this.hit)
+  if(!p||Math.abs(p.z-trayZ)>.193)return
+  return kinds.find(k=>Math.abs(p.x-trayX-bins[k].x)<=bins[k].width/2)
+ }
+ focus(k?:Kind){
+  if(this.selected===k)return false
+  this.selected=k;this.highlight.visible=!!k
+  if(k){
+   this.highlight.position.set(trayX+bins[k].x,trayY+.0005,trayZ)
+   this.highlight.scale.x=bins[k].width
+  }
+  return true
  }
  set(b:Record<Kind,number>){
   for(const k of kinds)this.samples[k].forEach((m,i)=>m.visible=i<b[k])

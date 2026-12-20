@@ -1,0 +1,90 @@
+#inspectOpen{position:absolute;left:2%;top:calc(3% + 254px);background:#101b23ed;border:1px solid #ffffff30;border-radius:8px;width:263px;gap:10px;justify-content:flex-start;height:40px;padding:0 14px;font-size:14px}
+#inspectOpen svg{color:var(--accent);width:19px}
+#inspectOpen kbd{margin-left:auto;font-size:12px}
+#inspectOpen:hover{background:#2a3d49}
+#quick[hidden]~#inspectOpen{top:calc(3% + 214px)}
+#trayHint{display:none}
+#target.byBench{top:auto;bottom:16%;flex-direction:column;padding:10px 16px 5px;gap:2px}
+.byBench #trayHint{display:block;color:#ffbc80;font-size:14px}
+@media(max-width:1140px){.byBench~#held{bottom:30%}}
+#station.inspecting .columns{grid-template-columns:clamp(224px,22vw,326px) 1fr}
+.inspecting .stage{
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,23vw,354px);grid-template-rows:auto minmax(0,1fr) auto;
+ background:radial-gradient(ellipse at 48% 45%,#47617655,transparent 70%),radial-gradient(#a2c7de29 1px,transparent 1px) 0 0/21px 21px,#0e1b26
+}
+#partHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:var(--pad) var(--pad) 0}
+#station #partHeader h2{font-size:clamp(19px,1.9vw,30px);margin:4px 0}
+#angles{display:flex;gap:2px;border:1px solid #ffffff26;background:#0a161f;padding:3px;border-radius:8px}
+#angles button{font-size:13px;height:31px;padding:0 10px;color:#b4c7d6}
+#angles [aria-pressed=true]{background:#33495b;color:white}
+.inspecting #detail{grid-column:2;grid-row:1/4;min-height:0;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;border-left:1px solid var(--line);border-top:none;background:#14202b;padding:0}
+#partInfo{padding:var(--pad) clamp(14px,1.45vw,23px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#405462 transparent}
+#station #partInfo small{font-size:10px;letter-spacing:1.35px}
+.inspecting #description,#featureInfo{font-size:14px;line-height:1.5;color:#d2dfe7}
+#dimensions{margin-top:10px;color:#a9bdcc;font-size:13px;font-variant-numeric:tabular-nums}
+.infoLabel{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:19px 0 10px;border-top:1px solid #ffffff1c;padding-top:14px}
+#showPins{height:24px;gap:6px;font-size:12px;color:#b8ccdc}
+#showPins:before{content:'';height:7px;width:7px;border:1px solid currentColor;border-radius:50%}
+#showPins[aria-pressed=true]{color:#ffae68}
+#showPins[aria-pressed=true]:before{background:currentColor}
+#features{display:grid;gap:5px}
+#features button{font-size:14px;justify-content:flex-start;background:#1c2c3a;border:1px solid transparent;gap:10px;color:#cfdee8;text-align:left;padding:6px 9px;height:auto;min-height:39px}
+#features button:hover{background:#293e4f}
+#features button[aria-pressed=true]{border-color:#ff944480;background:#ff862c13;color:#ffae68}
+#features span,#partPins button{border-radius:50%;background:#243847;border:1px solid #668091;display:grid;place-content:center;font-size:12px;font-weight:700}
+#features span{width:21px;height:21px;flex-shrink:0}
+#features [aria-pressed=true] span,#partPins button[aria-pressed=true]{background:#ff9543;color:#141f28;border-color:#ffb77c}
+#featureInfo{margin-top:12px;font-size:13px;color:#bbcedb;user-select:text}
+#demoLever{margin-top:10px;height:33px;width:100%;border:1px solid #ffffff36;font-size:13px;gap:9px}
+#demoLever:before{content:'';width:9px;height:9px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%}
+#partPlan svg{display:block;width:100%;height:auto;max-height:115px;background:#0b1822;border:1px solid #ffffff12;border-radius:6px;stroke:none}
+#fittedCount{font-size:12px;white-space:nowrap;color:#d6e2ec}
+.inspecting #partActions{margin-top:auto;padding:14px clamp(14px,1.45vw,23px);border-top:1px solid var(--line)}
+.inspecting #take:disabled{opacity:1;background:#203241;color:#b2c3d0}
+#mountedInfo{margin-top:auto;border-top:1px solid var(--line);padding:14px 20px;white-space:pre-line;line-height:1.6;color:#bcd1df;font-size:14px}
+#mountedInfo:first-line{font-weight:600;color:#ffb470}
+#partPins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#partPins button{position:absolute;transform:translate(-50%,-50%);min-width:0;width:27px;height:27px;font-size:14px;color:white;box-shadow:0 1px 5px #0006;border-color:#d0e3ef}
+#partPins button:before,#partPins button:after{content:'';position:absolute;pointer-events:none;top:50%;background:#e4f2ff;box-shadow:0 1px 3px #04111f80}
+#partPins button:before{height:2px;width:41px;right:100%;margin-top:-1px}
+#partPins button:after{width:7px;height:7px;border-radius:50%;left:calc(50% - 54px);transform:translate(-50%,-50%);border:1px solid #172430}
+#partPins button.left:before{left:100%}
+#partPins button.left:after{left:calc(50% + 54px)}
+#partPins button[aria-pressed=true]:before,#partPins button[aria-pressed=true]:after{background:#ff943c}
+#partPins button:hover{outline:3px solid #ffb06799}
+.inspecting #toolrow{grid-row:3;grid-column:1}
+.inspecting #viewport{grid-row:2;grid-column:1}
+@media(max-width:1050px){
+ #station.inspecting .columns{grid-template-columns:202px 1fr}
+ .inspecting .tile img{width:35px}
+ .inspecting .tile{padding-inline:6px}
+ .inspecting .stage{grid-template-columns:minmax(0,1fr) 238px}
+ .inspecting #controls{font-size:11px}
+ #angles button{padding:0 6px;font-size:12px}
+ #station #partInfo small{font-size:9px}
+}
+@media(max-width:850px),(max-height:630px){
+ #inspectOpen{top:calc(3% + 209px);transform:scale(.84);transform-origin:left top}
+ #quick[hidden]~#inspectOpen{top:calc(3% + 174px)}
+ .byBench~#held{bottom:34%}
+}
+@media(max-width:850px){
+ #station.inspecting .columns{grid-template-columns:155px 1fr}
+ .inspecting .tile img,.inspecting .tile span span,.inspecting #controls{display:none}
+ .inspecting .stage{grid-template-columns:minmax(0,1fr) 218px}
+ .inspecting #toolrow{padding:6px}
+ #station #partInfo small{letter-spacing:.6px}
+ #features button,.inspecting #description,#dimensions{font-size:12px}
+}
+@media(max-width:710px){
+ #station.inspecting .columns{grid-template-columns:125px 1fr}
+ .inspecting .stage{grid-template-columns:1fr;grid-template-rows:auto minmax(145px,1fr) auto minmax(125px,38%);overflow:auto}
+ .inspecting #detail{grid-column:1;grid-row:4;border-top:1px solid var(--line)}
+ .inspecting #partActions{padding:6px 12px;flex-direction:row}
+ .inspecting #partActions button{flex:1}
+ #angles button{padding:0 3px;font-size:11px}
+ #partHeader{padding:7px;gap:4px}
+ .inspecting aside{padding:6px}
+ .inspecting .tile i{min-width:16px;padding:2px}
+ #target.byBench{bottom:20%;white-space:normal;text-align:center;width:92%}
+}
