@@ -28,6 +28,8 @@ export class FlowDesk{
   el('changePanel').onclick=()=>location.hash=(session.lighting?'test':'lighting')+(location.hash.endsWith('-room')?'-room':'')
   el('changePanel').insertAdjacentHTML('beforebegin','<button class="sub" id="openSopt">СОПТ · Два ввода и АБ ↗</button>')
   el('openSopt').onclick=()=>location.hash=location.hash.endsWith('-room')?'sopt-room':'sopt'
+  el('openSopt').insertAdjacentHTML('afterend','<button class="sub" id="openMotor">ШУД-01 · Двигатель ↗</button>')
+  el('openMotor').onclick=()=>location.hash=location.hash.endsWith('-room')?'motor-room':'motor'
   if(!session.lighting)return
   el('instruction').insertAdjacentHTML('afterend','<div id="lightingDesk"><select id="shiftGoal" aria-label="Задание освещения"></select></div>')
   const select=el('shiftGoal') as HTMLSelectElement

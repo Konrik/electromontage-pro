@@ -128,6 +128,8 @@ el('testQuick').onclick=()=>{location.hash=session.personal?'test':'test-room'}
 if(!session.vpn&&!session.practice){
  el('inspectOpen').insertAdjacentHTML('afterend','<button id="soptQuick"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M5 12h5m-2.5-2.5v5M14 12h5"/></svg>СОПТ · Два ввода и АБ</button>')
  el('soptQuick').onclick=()=>{location.hash=session.personal?'sopt':'sopt-room'}
+ el('soptQuick').insertAdjacentHTML('afterend','<button id="motorQuick"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M1 12h2m18 0h2M8 16V8l4 5 4-5v8"/></svg>ШУД-01 · Двигатель</button>')
+ el('motorQuick').onclick=()=>{location.hash=session.personal?'motor':'motor-room'}
 }
 el('quickLabel').textContent=session.lab?'К практике проводки':session.practice?(fromRoom?'В общую мастерскую':'В личную мастерскую'):'Проводка'
 el('quick').title='При переходе свободные детали вернутся на верстак'
