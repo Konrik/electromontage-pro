@@ -211,8 +211,7 @@ function controls(a:Parts,part:(id:string)=>Parts,manual:boolean){
  }
 }
 
-export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void,manual=false){
- const {renderer,camera,scene}=panelScene(canvas)
+export function motorAssembly(scene:T.Object3D,manual:boolean){
  const a=assembly(scene),parts=new Map<string,Parts>(),pieces=new Map<string,T.Group>()
  function part(id:string){
   if(!parts.has(id))parts.set(id,assembly(a.root))
@@ -221,6 +220,11 @@ export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void,m
  const syncCabinet=cabinet(a,part,manual),syncControls=controls(a,part,manual),hub=machine(a)
  for(const [id,p] of parts)pieces.set(id,p.finish())
  a.finish()
+ return {pieces,hub,syncCabinet,syncControls}
+}
+export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void,manual=false){
+ const {renderer,camera,scene}=panelScene(canvas)
+ const {pieces,hub,syncCabinet,syncControls}=motorAssembly(scene,manual)
  camera.position.set(1.06,1.04,6)
  const orbit=new OrbitControls(camera,canvas)
  orbit.minAzimuthAngle=-1.05;orbit.maxAzimuthAngle=1.05
@@ -267,8 +271,10 @@ export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void,m
  })
  canvas.onpointermove=e=>{if(!e.buttons)canvas.style.cursor=!edit&&pick(e)?'pointer':'grab'}
  orbit.addEventListener('change',()=>dirty=true)
- new ResizeObserver(()=>dirty=true).observe(canvas)
+ const observer=new ResizeObserver(()=>dirty=true)
+ observer.observe(canvas)
  return {
+  dispose(){observer.disconnect();orbit.dispose();renderer.dispose()},
   scene,camera,pieces,
   invalidate(){dirty=true},
   editing(callback?:typeof edit){edit=callback;first=undefined},

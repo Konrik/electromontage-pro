@@ -4,8 +4,7 @@ import {Sopt,supply} from './sopt'
 
 const shell=0xc4cdd0,ice=0xe4e8e6,steel=0x88959c,slate=0x374955,black=0x18232c,blue=0x146293,orange=0xe37827
 type Net=ReturnType<typeof supply>
-export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void,manual=false){
- const {renderer,scene,camera}=panelScene(canvas)
+export function dcAssembly(scene:T.Object3D,manual:boolean){
  const doors:T.Group[]=[],targets:T.Mesh[]=[],signals:((s:Sopt,n:Net)=>void)[]=[]
  const pieces=new Map<string,T.Group>()
  function light(parent:T.Group,x:number,y:number,z:number,active:(s:Sopt,n:Net)=>boolean,tint=0x50ffaf,r=.014){
@@ -195,6 +194,11 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
   plate(leaf,mid,-.217,.024,.25,.15,'⚡','#ffbc18','#16222b')
   door.finish()
  }
+ return {pieces,doors,targets,sync(s:Sopt){const n=supply(s);signals.forEach(f=>f(s,n))}}
+}
+export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void,manual=false){
+ const {renderer,scene,camera}=panelScene(canvas)
+ const {pieces,doors,targets,sync}=dcAssembly(scene,manual)
  let yaw=.13,pitch=.085,zoom=1,open=true,turn=1.96,pan=0,sidePan=0,dirty=true
  const ray=new T.Raycaster()
  function point(e:PointerEvent){
@@ -246,8 +250,10 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
   }
   zoom=next;dirty=true
  }
- new ResizeObserver(()=>dirty=true).observe(canvas)
+ const observer=new ResizeObserver(()=>dirty=true)
+ observer.observe(canvas)
  return {
+  dispose(){observer.disconnect();renderer.dispose()},
   scene,camera,pieces,
   invalidate(){dirty=true},
   editing(callback?:typeof editClick){editClick=callback},
@@ -256,7 +262,7 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
   },
   showDoors(value:boolean){open=value},
   reset(){yaw=.13;pitch=.085;pan=0;sidePan=0;zoom=1;dirty=true},
-  sync(s:Sopt){const n=supply(s);signals.forEach(f=>f(s,n));dirty=true},
+  sync(s:Sopt){sync(s);dirty=true},
   render(dt:number){
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(!w||!h)return

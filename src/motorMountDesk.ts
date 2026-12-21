@@ -1,4 +1,4 @@
-import {openMount} from './mountDesk'
+import type {Workshop} from './mountDesk'
 import {cable,complete} from './mountKit'
 import {advanceMotor,circuit,motor,MotorAction,operate,resetLimit} from './motor'
 import {momentary} from './motorButtons'
@@ -6,7 +6,7 @@ import {motorView} from './motorModels'
 import {branchNames,kit,leads,liveLead,testMotor} from './motorMount'
 import type {Loom} from './panelLoom'
 
-openMount({
+export const motorWorkshop:Workshop={
  name:'ШУД-01',hash:'motor',storage:'motor.manual.1',kit,
  cameras:[['Шкаф',-.77,.02,1.17],['Весь стенд',0,0,1],['Пост и M1',.77,.40,1.92]],
  groups:[{name:'Силовая',first:0},{name:'Управление',first:leads.findIndex(l=>l.branch==='control')}],
@@ -21,7 +21,7 @@ openMount({
   <h2>Проверка соединений</h2>
   <div id="driveCheck"></div>
   <div id="driveGuide"></div>`,
- create({canvas,el,btn,text,build,testing,tell,inspect}){
+ create({canvas,el,btn,text,build,testing,tell,inspect,signal}){
   const model=motorView(canvas,act,true)
   let s=motor(),last='',passed=false,hold=false,flow=true,loom:Loom
   model.sync(s)
@@ -45,7 +45,7 @@ openMount({
   btn('driveReset').onclick=()=>act('reset')
   momentary(btn('driveStart'),'start','release',act)
   momentary(btn('driveStop'),'stop','resume',act)
-  window.addEventListener('blur',()=>{act('release');act('resume')})
+  window.addEventListener('blur',()=>{act('release');act('resume')},{signal})
 
   function checks(){
    const panel=el('driveCheck')
@@ -100,4 +100,4 @@ openMount({
    }
   }
  }
-})
+}

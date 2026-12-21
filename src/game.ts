@@ -11,7 +11,8 @@ import {clamp,step,reachable,bench,canBuild,stock} from './world'
 import {amount,catalog,kinds,score,total,physical,Kind} from './kit'
 import {Installed,Workbench,studio,centered,mountAtScale,Indicators,focusedPanel} from './models'
 import {Station} from './station'
-import {Destination,route,approach} from './guide'
+import {Bay,Destination,route,approach,isBay,bays} from './guide'
+import {BayDesk} from './bayDesk'
 import {Leads} from './leads'
 import {solve} from './electric'
 import {Tool,connected,jobs} from './wiring'
@@ -31,7 +32,7 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight,false)
 }
 resize();window.addEventListener('resize',resize)
-const session=new Session(),{door,tower,shift,illuminate}=workshop(scene,session.cabinet),drawRoom=optics(renderer,scene,camera)
+const session=new Session(),{door,tower,shift,illuminate,props}=workshop(scene,session.cabinet),drawRoom=optics(renderer,scene,camera)
 const quality=el('quality') as HTMLSelectElement,night=el('night') as HTMLInputElement
 function settings(){
  fastMode=quality.value==='fast'
@@ -138,7 +139,18 @@ el('quick').onclick=()=>{
  else if(session.practice)location.hash=location.protocol==='file:'||fromRoom?'':'solo'
  else location.hash=session.personal?'wires':'wires-room'
 }
+const baysDesk=session.personal&&!session.practice?new BayDesk(scene,hand,props,{
+ me:()=>session.me,go:travel,notify,
+ stow:()=>session.send({kind:'hold',item:null}),
+ stop(){
+  clear();trip=undefined;photo=false
+  if(station.active)station.close()
+  if(locked())document.exitPointerLock()
+ },
+ redraw(){stamp='';renderer.shadowMap.needsUpdate=needsDraw=true}
+}):undefined
 function openStation(mode:'bag'|'bench'|'build',item?:Kind){
+ if(mode==='build')baysDesk?.clearGoal()
  clear();trip=undefined;photo=false;el('hud').hidden=true
  el('notice').textContent=''
  station.open(mode,item)
@@ -147,6 +159,8 @@ function openStation(mode:'bag'|'bench'|'build',item?:Kind){
 function travel(to:Destination){
  if(session.connecting)return
  if(trip){trip=undefined;return}
+ if(isBay(to)&&baysDesk?.near()===to)return baysDesk.use(to)
+ if(to==='cabinet')baysDesk?.clearGoal()
  const path=route(session.me,to,session.world.door)
  if(!path.length)return notify('Проход закрыт. Отойди от двери')
  clear();trip={path,to,time:performance.now()}
@@ -158,10 +172,13 @@ function inspect(){
 }
 el('inspectOpen').onclick=inspect
 el('use').onclick=()=>act()
-el('held').onclick=()=>session.send({kind:'hold',item:null})
+el('held').onclick=()=>{
+ if(!session.me.hand&&baysDesk?.hand)baysDesk.show(baysDesk.hand)
+ else session.send({kind:'hold',item:null})
+}
 el('shut').onclick=()=>session.toggle()
 const down=new Set<string>(),taps=new Set<string>()
-let cursor:{x:number;y:number}|undefined,pressedBin:Kind|undefined
+let cursor:{x:number;y:number}|undefined,pressedBin:Kind|Bay|undefined
 let pointerTravel=0
 function clear(){down.clear();taps.clear();clearPointer();cursor=undefined}
 function menu(show:boolean){
@@ -202,7 +219,7 @@ function atTray(point?:{x:number;y:number}){
  if(!locked()&&point)aim.set(point.x/innerWidth*2-1,1-point.y/innerHeight*2)
  camera.updateMatrixWorld()
  pointerRay.setFromCamera(aim,camera)
- return rack.pick(pointerRay.ray)
+ return rack.pick(pointerRay.ray)??baysDesk?.pick(pointerRay.ray)
 }
 canvas.onpointermove=e=>{cursor={x:e.clientX,y:e.clientY}}
 canvas.onpointerleave=()=>{cursor=undefined}
@@ -211,7 +228,8 @@ canvas.onpointerdown=e=>{
  if(paused||station.active||lobby.active||journal.active)return
  const k=atTray(e)
  if(e.button===2){
-  if(k)openStation('bench',k)
+  if(isBay(k))baysDesk?.show(k)
+  else if(k)openStation('bench',k)
   else if(session.me.hand)inspect()
   return
  }
@@ -224,7 +242,9 @@ canvas.onpointerup=async e=>{
  const click=pressed&&!drag,k=pressedBin;clearPointer()
  if(!click||paused||station.active||journal.active||lobby.active)return
  if(k){
-  if(atTray(e)===k)session.send({kind:'take',item:k})
+  if(atTray(e)!==k)return
+  if(isBay(k))baysDesk?.take(k)
+  else session.send({kind:'take',item:k})
   return
  }
  if(!locked()){
@@ -236,7 +256,7 @@ canvas.onpointercancel=clearPointer
 document.addEventListener('pointerlockerror',fallback)
 document.addEventListener('pointerlockchange',()=>{
  clearPointer();el('mouse').textContent=locked()?'Обзор':'Клик для обзора'
- if(!locked()&&!paused&&!station.active&&!journal.active&&!lobby.active)menu(true)
+ if(!locked()&&!paused&&!station.active&&!journal.active&&!lobby.active&&!baysDesk?.active)menu(true)
 })
 document.addEventListener('mousemove',e=>{
  if(paused||journal.active||lobby.active||station.active||trip||(!locked()&&!pressed))return
@@ -248,18 +268,22 @@ document.addEventListener('mousemove',e=>{
 window.addEventListener('blur',clear)
 function nearby(){
  const p=session.me
+ const bay=baysDesk?.near()
+ if(bay)return bay
  if(bench(p)&&(!reachable(p)||p.x< -1.5))return 'bench'
  if(reachable(p))return 'cabinet'
 }
 function act(){
  trip=undefined
+ const bay=baysDesk?.near()
+ if(bay)return baysDesk!.use(bay)
  if(nearby()==='bench')openStation('bench')
  else if(canBuild(session.world,session.me))openStation('build')
  else if(reachable(session.me)){session.toggle();fx(395,.14,.18)}
  else notify('Подойди к верстаку или шкафу · G — к цели')
 }
 window.addEventListener('keydown',e=>{
- if(lobby.active)return
+ if(lobby.active||baysDesk?.active)return
  if(e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
  if(e.code==='Tab')e.preventDefault()
  if(journal.active){
@@ -332,6 +356,7 @@ let lastOrder=-1,lastReads=0,lastResult=0
 let handTime=0,lastHand:Kind|null=null
 const key=(name:string)=>+(down.has(name)||taps.has(name))
 function sync(dt:number){
+ if(session.cloud)baysDesk?.disable()
  const w=session.world,p=session.me,available=stock(w)
  const t=w.task
  if(t.id!==lastOrder){
@@ -356,7 +381,7 @@ function sync(dt:number){
   fitted.set(w.parts,false);fitted.switches(w.power);indicators.set(w.parts.length>0,lamps);rack.set(available);renderer.shadowMap.needsUpdate=needsDraw=true
   el('bookTitle').textContent=session.lighting?'Освещение и чертёж':t.result?'Сдано · '+t.result+' / 100':t.id?'0'+(t.id+1)+' · '+orders[t.id][0]:'Наряды и чертёж'
   const n=amount(p.bag),correct=score(w.parts)
-  el('bagCount').textContent=String(n)
+  el('bagCount').textContent=String(n+(baysDesk?.count??0))
   const mounted=correct===total
   cables.sync(w.wires,mounted)
   const commissioning=mounted&&connected(w)===jobs.length
@@ -364,13 +389,21 @@ function sync(dt:number){
   el('taskName').textContent=(w.power.feed?'ПОД НАПРЯЖЕНИЕМ':session.lab?'ИСПЫТАНИЯ':session.practice?'ПРАКТИКА':t.result?'СДАНО':commissioning?'ЗАМЕРЫ':mounted?'ПРОВОДКА':'СБОРКА')+' · '+session.cabinet
   el('taskCount').textContent=w.power.feed?'⚡':progress+' / '+limit
   el('taskBar').style.width=progress*100/limit+'%'
-  el('held').hidden=!p.hand
+  el('held').hidden=!p.hand&&!baysDesk?.hand
+  if(baysDesk?.hand)el('held').textContent='Ящик '+bays[baysDesk.hand].name+' · Комплект'
   if(p.hand)el('held').textContent=catalog[p.hand].name+' · ПКМ — осмотр · 0 — убрать'
   if(p.hand!==lastHand){
    lastHand=p.hand;handTime=0
    if(p.hand&&!station.active)fx(385,.08,.11)
   }
   goal=n||!amount(available)||w.parts.length>correct?'cabinet':'bench'
+  if(baysDesk?.destination){
+   goal=baysDesk.destination
+   const {value,total}=baysDesk.progress
+   el('taskName').textContent='СБОРКА · '+bays[baysDesk.selected].name
+   el('taskCount').textContent=value+' / '+total
+   el('taskBar').style.width=value*100/total+'%'
+  }
   items.forEach((g,i)=>g.visible=p.hand===kinds[i])
   stamp=next
  }
@@ -378,36 +411,37 @@ function sync(dt:number){
  if(station.active)return
  const at=nearby(),can=canBuild(w,p),blocked=stuck>.32
  const bin=at==='bench'&&!paused&&!journal.active&&!lobby.active?atTray(cursor):undefined
- if(rack.focus(bin)){
-  canvas.style.cursor=bin?'pointer':'crosshair'
-  needsDraw=true
- }
+ if(rack.focus(isBay(bin)?undefined:bin))needsDraw=true
+ const pointer=bin?'pointer':'crosshair'
+ if(canvas.style.cursor!==pointer)canvas.style.cursor=pointer
  el('target').classList.toggle('byBench',at==='bench')
- const hint=bin?catalog[bin].name+' · '+(available[bin]?'ЛКМ — взять ('+available[bin]+')':'нет на столе')+' · ПКМ — осмотр':'Наведи на секцию · ЛКМ — взять · ПКМ — осмотр'
+ const hint=isBay(bin)?bays[bin].name+' · ЛКМ — взять ящик · ПКМ — состав':bin?catalog[bin].name+' · '+(available[bin]?'ЛКМ — взять ('+available[bin]+')':'нет на столе')+' · ПКМ — осмотр':'Наведи на секцию · ЛКМ — взять · ПКМ — осмотр'
  if(at==='bench'&&el('trayHint').textContent!==hint)el('trayHint').textContent=hint
  el('target').hidden=!at||!!trip
  el('shut').hidden=at!=='cabinet'||!can
- const action=at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
+ const action=at&&isBay(at)?baysDesk!.action(at):at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
  if(el('action').textContent!==action)el('action').textContent=action
- const name=trip?'Остановиться':goal==='bench'?'Забрать детали':score(w.parts)===total?(connected(w)===jobs.length?'Осмотреть сборку':'К проводке'):can?'Перейти к монтажу':'Подойти к '+session.cabinet
+ const name=trip?'Остановиться':isBay(goal)?(goal===at?'Монтировать ':'Подойти к ')+bays[goal].name:goal==='bench'?'Забрать детали':score(w.parts)===total?(connected(w)===jobs.length?'Осмотреть сборку':'К проводке'):can?'Перейти к монтажу':'Подойти к '+session.cabinet
  if(el('goal').textContent!==name)el('goal').textContent=name
  const marker=el('beacon')
- const pos=goal==='bench'?new T.Vector3(-3.16,1.34,-3.04):new T.Vector3(.26,1.42,-2.31)
+ const pos=isBay(goal)?new T.Vector3(bays[goal].x-.35,bays[goal].height,bays[goal].z):goal==='bench'?new T.Vector3(-3.16,1.34,-3.04):new T.Vector3(.26,1.42,-2.31)
  camera.updateMatrixWorld();pos.project(camera)
  marker.hidden=!!trip||goal===at||pos.z>=1||Math.abs(pos.x)>.95||Math.abs(pos.y)>.9||!help.checked
  if(!marker.hidden){marker.style.left=50*(1+pos.x)+'%';marker.style.top=50*(1-pos.y)+'%'}
 }
 function render(){
  drawRoom(fastMode,night.checked)
- if(session.me.hand&&!photo){
+ if((session.me.hand||baysDesk?.hand)&&!photo){
   const aspect=camera.aspect
   handCam.left=-aspect;handCam.right=aspect;handCam.updateProjectionMatrix()
   const lift=(1-handTime)**3
   for(const g of items)g.position.set(aspect*.77-lift*.24,-.47+Math.sin(phase)*.018*bob-.62*lift,0)
+  baysDesk?.renderHand(aspect,Math.sin(phase)*.018*bob,!session.me.hand)
   renderer.autoClear=false;renderer.clearDepth();renderer.render(hand,handCam);renderer.autoClear=true
  }
 }
 function frame(now:number){
+ if(baysDesk?.active){time=now;requestAnimationFrame(frame);return}
  const dt=Math.max(0,Math.min(.15,(now-time)/1000));time=now;acc+=dt
  const x=key('KeyD')-key('KeyA'),z=key('KeyS')-key('KeyW'),fast=!!(key('ShiftLeft')||key('ShiftRight'))
  yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.65
@@ -419,13 +453,14 @@ function frame(now:number){
   acc-=step
   let dx=x,dz=z
   if(trip){
-   const guide=approach(p,trip.path[0],trip.to)
+   const guide=approach(p,trip.path[0],trip.to,baysDesk?.destination==='bench')
    yaw=guide.yaw;pitch=guide.pitch;dx=guide.x;dz=guide.z
-   if(guide.dist<.03&&(trip.path.length>1||Math.abs(yaw)<.05))trip.path.shift()
+   if(guide.dist<.03&&(trip.path.length>1||guide.aligned))trip.path.shift()
    if(now-trip.time>12500){trip=undefined;notify('Проход занят. Попробуй подойти с другой стороны')}
    else if(!trip.path.length){
     const to=trip.to;trip=undefined
-    if(to==='bench'&&bench(p))openStation('bench')
+    if(to==='bench'&&bench(p)&&!baysDesk?.arrive())openStation('bench')
+    if(isBay(to))notify(bays[to].name+' · E — начать монтаж')
     if(to==='cabinet'&&reachable(p)){
      if(!session.world.open)session.toggle()
      else if(canBuild(session.world,p))openStation('build')

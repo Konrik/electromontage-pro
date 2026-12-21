@@ -4,17 +4,19 @@ import {Tool} from './wiring'
 
 type Camera=[string,number,number,number]
 type Context={
+ signal:AbortSignal
  canvas:HTMLCanvasElement;el:(id:string)=>HTMLElement;btn:(id:string)=>HTMLButtonElement
  inspect:(id:number)=>void
  text:(id:string,value:string)=>void;build:()=>Build;testing:()=>boolean;results:()=>number;tell:(msg:string)=>void
 }
-type Workshop={
+export type Workshop={
  groups?:{name:string;first:number}[];branch?:(id:number)=>string
  name:string;hash:string;storage:string;kit:Kit;cameras:[Camera,Camera,Camera];controls:string
  create:(context:Context)=>{view:MountView;locked:()=>string;prepare:()=>void;tick:(loom:Loom,flow:boolean,dt:number)=>void}
 }
 
-export function openMount(config:Workshop){
+export function openMount(config:Workshop,visit?:{build:Build;leave:(build:Build)=>void}){
+ const previousTitle=document.title,controller=new AbortController(),{signal}=controller
  const el=(id:string)=>document.getElementById(id)!
  const btn=(id:string)=>el(id) as HTMLButtonElement
  const text=(id:string,value:string)=>{if(el(id).textContent!==value)el(id).textContent=value}
@@ -22,7 +24,8 @@ export function openMount(config:Workshop){
  const {leads,fixtures,cut,fresh,lengthMm,mount,ready,restoreBuild,route}=kit
  const history:string[]=[]
  let m:Build=emptyBuild(),saved=true
- try{m=restoreBuild(JSON.parse(localStorage.getItem(storage)||'null'))}catch{saved=false}
+ if(visit)m=restoreBuild(visit.build)
+ else try{m=restoreBuild(JSON.parse(localStorage.getItem(storage)||'null'))}catch{saved=false}
  let tab=0,partId='',staged=false,draft=fresh(0),start=-1,joined=false,flow=true
  let notice='',last=performance.now(),end:0|1=0
  const taskNames=['Установка','Проводка','Испытания']
@@ -40,7 +43,7 @@ export function openMount(config:Workshop){
  document.body.insertAdjacentHTML('beforeend',`
  <main id="sopt" class="manual">
   <div class="dcHead">
-   <button id="backStand">← ${name}</button>
+   <button id="backStand">← ${visit?'В цех':name}</button>
    <div class="dcTitle"><small>${name} &nbsp; / &nbsp; МАСТЕРСКАЯ</small><h1>Ручной монтаж</h1></div>
    <div class="dcTabs">${taskNames.map((t,i)=>'<button id="step'+i+'">'+t+'</button>').join('')}</div>
    <button id="undoBuild" title="Отменить последнее действие">↶ Отменить</button>
@@ -90,7 +93,7 @@ export function openMount(config:Workshop){
  </main>`)
 
  const canvas=el('dcCanvas') as HTMLCanvasElement
- const test=config.create({canvas,el,btn,text,build:()=>m,testing:()=>tab===2,results,tell,inspect})
+ const test=config.create({canvas,el,btn,text,build:()=>m,testing:()=>tab===2,results,tell,inspect,signal})
  const view=test.view,loom=new Loom(view,canvas,kit)
  const list=el('leadList') as HTMLSelectElement,mark=el('wireTag') as HTMLInputElement,size=el('wireSize') as HTMLSelectElement
  const rack=el('rack'),overlay=el('mountTarget')
@@ -128,7 +131,19 @@ export function openMount(config:Workshop){
  el('leftView').onclick=()=>camera(0)
  el('rightView').onclick=()=>camera(2)
  el('focusPart').onclick=focus
- el('backStand').onclick=()=>{location.hash=hash+(location.hash.endsWith('-room')?'-room':'')}
+ function leave(){
+  if(!visit){location.hash=hash+(location.hash.endsWith('-room')?'-room':'');return}
+  if(loom.busy)return tell('Дождись завершения операции')
+  const lock=test.locked()
+  if(lock)return tell(lock)
+  clearTimeout(noticeTimer);controller.abort()
+  view.dispose()
+  el('sopt').remove()
+  document.title=previousTitle
+  el('hud').hidden=el('view').hidden=false
+  visit.leave(m)
+ }
+ el('backStand').onclick=leave
 
  function choosePart(id:string){
   if(loom.busy)return
@@ -436,6 +451,7 @@ export function openMount(config:Workshop){
  window.addEventListener('keydown',e=>{
   if(loom.busy||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
   if(e.code==='Escape'){
+   if(visit&&!staged&&start===-1&&!e.repeat)return leave()
    if(tab===2)return
    if(notice)tell('')
    if(tab===0)staged=false
@@ -443,9 +459,10 @@ export function openMount(config:Workshop){
    paint()
   }else if(e.code==='Backspace'&&tab===1&&!existing())undoBend()
   else if(e.ctrlKey&&e.code==='KeyZ'){e.preventDefault();btn('undoBuild').click()}
- })
- window.addEventListener('hashchange',()=>location.reload())
+ },{signal})
+ if(!visit)window.addEventListener('hashchange',()=>location.reload())
  function frame(now:number){
+  if(signal.aborted)return
   const dt=Math.min(.1,(now-last)/1000)
   last=now
   if(tab===2)test.tick(loom,flow,dt)

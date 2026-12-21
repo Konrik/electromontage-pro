@@ -570,24 +570,53 @@ console.log('PASS tools, six routes, invalid edits, partial saves, legacy import
 for(const part of [...plan].reverse()){assert.equal(mount(part,'remove'),'');verifyCounts()}
 assert.equal(amount(person.bag),14)
 console.log('PASS stock, ownership, two fasteners, collision, wrong row, complete assembly, save replay, disassembly')
+const workshopCode=await build({stdin:{contents:"export * from './src/bayKits';export * from './src/guide'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
+const {atBay,isBay,BayKits,bays}=await import('data:text/javascript;base64,'+Buffer.from(workshopCode.outputFiles[0].contents).toString('base64'))
 for(const angle of [0,2.06]){
  for(const [x,z] of [[0,2.22],[-3.16,-1.6],[.04,-.57],[5,-5],[-5,4],[4,.3],[0,-4.88],[2,1.3]]){
-  for(const to of ['bench','cabinet']){
+  for(const to of ['bench','cabinet','motor','sopt']){
    const walker={...person,x,z,yaw:6.14,seq:0}
    const path=route(walker,to,angle)
    assert.ok(path.length)
    for(let j=0;j<600&&path.length;j++){
     const guide=approach(walker,path[0],to)
-    if(guide.dist<.03&&(path.length>1||Math.abs(guide.yaw)<.05))path.shift()
+    if(guide.dist<.03&&(path.length>1||guide.aligned))path.shift()
     walk(walker,{...guide,seq:walker.seq+1,fast:false},angle)
     assert(!blocked(walker.x,walker.z,angle))
    }
    assert.equal(path.length,0,JSON.stringify({x,z,to,angle,path,walker}))
-   assert(to==='bench'?bench(walker):reachable(walker))
+   assert(isBay(to)?atBay(walker,to):to==='bench'?bench(walker):reachable(walker))
   }
  }
 }
 console.log('PASS paths to bench and cabinet with door open and closed')
+for(const id of ['motor','sopt']){
+ const cases=new BayKits(),other=id==='motor'?'sopt':'motor'
+ const counter={...person,x:-3.16,z:-2.14,yaw:0}
+ const site={...person,x:bays[id].stop,z:bays[id].z,yaw:-Math.PI/2}
+ assert(!cases.transfer(site,id,'bag'))
+ assert(!cases.transfer(site,id,'bay'))
+ assert(cases.transfer(counter,id,'bag'))
+ assert(!cases.transfer(counter,id,'bag'))
+ assert.equal(cases.hand,id)
+ assert(!cases.transfer(counter,id,'bay'))
+ assert(!cases.transfer({...site,yaw:Math.PI/2},id,'bay'))
+ assert(!atBay(site,other))
+ assert(cases.transfer(site,id,'bay'))
+ assert.equal(cases.hand,undefined)
+ assert(cases.transfer(site,id,'bag'))
+ assert(cases.transfer(counter,id,'bench'))
+ assert.equal(cases.places[other],'bench')
+ assert(cases.transfer(counter,other,'bag'))
+ assert(cases.transfer(counter,id,'bag'))
+ assert.equal(cases.carrying.length,2)
+ assert.equal(cases.destination,id)
+ assert(!cases.transfer(site,other,'bay'))
+ assert(cases.transfer(site,id,'bay'))
+ assert.equal(cases.hand,other)
+ assert.equal(cases.carrying.length,1)
+}
+console.log('PASS personal cabinet kits: collection, carrying, matching bay, return and routes')
 {
  const w=createWorld(),p=join(w,'1')
  p.z=-1.2;w.open=true;w.door=2.06

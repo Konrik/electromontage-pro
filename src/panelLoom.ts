@@ -4,13 +4,14 @@ import {Tool} from './wiring'
 import {Build,Cable,Point,colors,Kit} from './mountKit'
 
 export type MountView={
+ dispose():void
  scene:T.Scene;camera:T.OrthographicCamera;pieces:Map<string,T.Group>
  invalidate():void;editing(callback?: (e:PointerEvent)=>void):void
  focus(x:number,y:number,zoom:number):void;render(dt:number):boolean|undefined
 }
 const vec=(p:Point)=>new T.Vector3(...p)
 const up=new T.Vector3(0,1,0)
-function fillet(points:Point[]){
+export function fillet(points:Point[]){
  const path=new T.CurvePath<T.Vector3>()
  const pts=points.map(vec)
  let last=pts[0]

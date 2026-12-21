@@ -1,9 +1,9 @@
 import {advance,feeders,isolated,supply} from './sopt'
 import {cabinetView} from './soptModels'
 import {coldStand,kit,leads,syncBuild} from './soptMount'
-import {openMount} from './mountDesk'
+import type {Workshop} from './mountDesk'
 
-openMount({
+export const dcWorkshop:Workshop={
  name:'СОПТ-01',hash:'sopt',storage:'sopt.manual.1',kit,
  cameras:[['01 · Ввод',-.495,.34,1.85],['Оба шкафа',0,.03,1.08],['02 · Линии',.495,.235,1.73]],
  controls:`
@@ -64,4 +64,4 @@ openMount({
   tick(wires,show,dt){loom=wires;flow=show;advance(s,dt);power()}
  }
  }
-})
+}
