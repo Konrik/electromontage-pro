@@ -39,7 +39,7 @@ npm.cmd run pages
 
 ### Первое сообщение в локальный Codex
 
-> Прочитай AGENTS.md. Проверь origin, текущую ветку и git status. Работай в отдельной ветке dev/мой-логин/название-задачи от актуальной origin/main. Не меняй чужие правки и сохранения. Собери игру, выполни тесты, проверь браузер. Покажи изменения перед отправкой на GitHub. Задача — …
+> Прочитай актуальный AGENTS.md. Проверь origin, текущую ветку и git status. Работай в отдельной ветке dev/мой-логин/название-задачи от актуальной origin/main. Сохрани чужие правки и сохранения. После проверок самостоятельно создай PR, включи Auto-merge и проверь публикацию сайта. Задача — …
 
 ## Каждый новый участок работы
 
@@ -66,4 +66,10 @@ gh pr create --base main --web
 
 Посмотрите изменения друг друга в [Pull requests](https://github.com/Konrik/electromontage-pro/pulls). Если main ушла вперёд, на своей ветке выполни `git fetch origin`, затем `git merge origin/main`. При конфликте согласуйте изменения, отредактируйте конфликтующие места и завершите слияние. Повтори сборку, тесты и обычный `git push`.
 
-После зелёной проверки **Build and test** и согласования используйте **Squash and merge**. Каждое слияние в main запускает [Workshop](https://github.com/Konrik/electromontage-pro/actions/workflows/workshop.yml). После успешного задания GitHub Pages обнови вкладку сайта. Для следующей задачи выбери новое имя ветки. Никогда не используй force push в общей работе.
+Konrik и gordon-light могут публиковать свои задачи через Codex без отдельного подтверждения владельца. Auto-merge включается для каждого PR отдельно. Для своего PR в main выполни в PowerShell команду ниже, заменив `<номер>` номером PR.
+
+```powershell
+gh pr merge <номер> --auto --squash --match-head-commit (git rev-parse HEAD)
+```
+
+GitHub выполнит слияние после успешной проверки **Build and test** на актуальной ветке. Если проверка уже прошла, слияние может произойти сразу. Дождись успешной публикации GitHub Pages в [Workshop](https://github.com/Konrik/electromontage-pro/actions/workflows/workshop.yml) для коммита в main и проверь сайт. Для следующей задачи выбери новое имя ветки. Никогда не используй force push в общей работе.
