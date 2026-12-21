@@ -1,14 +1,17 @@
 import * as T from 'three'
 import {toolModel} from './tools'
 import {Tool} from './wiring'
-import {cabinetView} from './soptModels'
-import {Build,Cable,Point,leads,colors,route,complete,bend,validPoint} from './soptMount'
-import {Sopt,supply} from './sopt'
+import {Build,Cable,Point,colors,Kit} from './mountKit'
 
-type View=ReturnType<typeof cabinetView>
+export type MountView={
+ dispose():void
+ scene:T.Scene;camera:T.OrthographicCamera;pieces:Map<string,T.Group>
+ invalidate():void;editing(callback?: (e:PointerEvent)=>void):void
+ focus(x:number,y:number,zoom:number):void;render(dt:number):boolean|undefined
+}
 const vec=(p:Point)=>new T.Vector3(...p)
 const up=new T.Vector3(0,1,0)
-function fillet(points:Point[]){
+export function fillet(points:Point[]){
  const path=new T.CurvePath<T.Vector3>()
  const pts=points.map(vec)
  let last=pts[0]
@@ -26,7 +29,7 @@ function fillet(points:Point[]){
 }
 
 export class Loom{
- private runs=new Map<number,{group:T.Group;path:T.CurvePath<T.Vector3>;body:T.MeshStandardMaterial;arrow:T.Mesh;reverse:boolean}>()
+ private runs=new Map<number,{group:T.Group;path:T.CurvePath<T.Vector3>;body:T.MeshStandardMaterial;arrow:T.Mesh;direction:number}>()
  private guide=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffbb55,depthTest:false}))
  private tips=new T.Group()
  private tools=new Map<Tool,ReturnType<typeof toolModel>>()
@@ -36,7 +39,7 @@ export class Loom{
  private arrowPaint=new T.MeshBasicMaterial({color:0xffffce})
  private ferrule=new T.CylinderGeometry(.007,.007,.023,10)
  private metals=[0x394853,0xe18949,0xd0e4ef,0x55f1bc].map(color=>new T.MeshStandardMaterial({color}))
- constructor(private view:View,private canvas:HTMLCanvasElement){
+ constructor(private view:MountView,private canvas:HTMLCanvasElement,private kit:Kit){
   view.scene.add(this.guide,this.tips,this.outline)
   this.guide.renderOrder=6
   this.guide.visible=this.outline.visible=false
@@ -51,17 +54,17 @@ export class Loom{
   const point=new T.Vector3()
   const plane=new T.Plane(new T.Vector3(0,0,1),-.16)
   ray.ray.intersectPlane(plane,point)
-  plane.constant=-bend(point.x,point.y)[2]
+  plane.constant=-this.kit.bend(point.x,point.y)[2]
   ray.ray.intersectPlane(plane,point)
-  const p=bend(point.x,point.y)
-  return validPoint(p)?p:undefined
+  const p=this.kit.bend(point.x,point.y)
+  return this.kit.validPoint(p)?p:undefined
  }
  rayPart(e:PointerEvent){
   const rect=this.canvas.getBoundingClientRect(),ray=new T.Raycaster()
   ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-2*(e.clientY-rect.top)/rect.height),this.view.camera)
   const items=Array.from(this.view.pieces).filter(([,g])=>g.visible)
   const hit=ray.intersectObjects(items.map(([,g])=>g),true)[0]
-  return hit?items.find(([,g])=>g===hit.object.parent)?.[0]:undefined
+  return hit?items.find(([,g])=>g.getObjectById(hit.object.id))?.[0]:undefined
  }
  parts(m:Build,selected:string,stage:boolean){
   for(const [id,g] of this.view.pieces){
@@ -97,7 +100,7 @@ export class Loom{
    const run=this.runs.get(w.id)!
    run.body.color.set(colors[w.color])
    if(selected>=0&&selected!==w.id)run.body.color.multiplyScalar(.46)
-   const pts=route(w)
+   const pts=this.kit.route(w)
    for(const end of [0,1] as const){
     const at=vec(end?pts[pts.length-1]:pts[0]),next=vec(end?pts[pts.length-2]:pts[1])
     const tip=new T.Mesh(this.ferrule,this.metals[w.ends[end]])
@@ -109,23 +112,21 @@ export class Loom{
   this.view.invalidate()
  }
  private make(w:Cable){
-  const group=new T.Group(),path=fillet(route(w))
+  const group=new T.Group(),path=fillet(this.kit.route(w))
   const body=new T.MeshStandardMaterial({roughness:.46})
   const tube=new T.Mesh(new T.TubeGeometry(path,Math.max(24,Math.ceil(path.getLength()*130)),.0038+.001*Math.sqrt(w.gauge),8,false),body)
   const arrow=new T.Mesh(this.cone,this.arrowPaint);arrow.visible=false
   group.add(tube,arrow);this.view.scene.add(group)
-  this.runs.set(w.id,{group,path,body,arrow,reverse:false})
+  this.runs.set(w.id,{group,path,body,arrow,direction:0})
  }
- power(m:Build,s:Sopt,flow:boolean){
-  const net=supply(s)
-  for(const c of m.cables){
-   const run=this.runs.get(c.id)!,lead=leads[c.id]
-   const on=flow&&complete(c)&&net.current[lead.link]&&(lead.link!==2||net.input===(c.id<6?0:1))
-   run.arrow.visible=on
-   run.reverse=lead.returning!==(lead.link===4&&net.charging)
-   run.body.emissive.setHex(on?0x187959:0)
+ // 1 / -1 for DC, 2 for the alternating path.
+ light(direction:(id:number)=>number){
+  for(const [id,run] of this.runs){
+   run.direction=direction(id)
+   run.arrow.visible=!!run.direction
+   run.body.emissive.setHex(run.direction?0x187959:0)
   }
-  this.view.sync(s)
+  this.view.invalidate()
  }
  get busy(){return !!this.motion}
  work(k:Tool,at:Point,done:()=>void){
@@ -147,8 +148,10 @@ export class Loom{
    if(t===1){this.view.scene.remove(tool.root);this.motion=undefined;done()}
    this.view.invalidate()
   }
-  for(const {arrow,path,reverse} of this.runs.values())if(arrow.visible){
-   const t=now*.00032/path.getLength()%1,f=reverse?1-t:t
+  for(const {arrow,path,direction} of this.runs.values())if(arrow.visible){
+   const reverse=direction===2?Math.cos(now*.003)<0:direction<0
+   const t=now*.00032/path.getLength()%1
+   const f=direction===2?.5+.5*Math.sin(now*.003):reverse?1-t:t
    arrow.position.copy(path.getPoint(f))
    arrow.quaternion.setFromUnitVectors(up,path.getTangent(f).multiplyScalar(reverse?-1:1))
    this.view.invalidate()

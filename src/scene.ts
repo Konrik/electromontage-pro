@@ -562,6 +562,9 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
  b(5.98,.253,2,1.135,.069,3.08,iron)
  for(const x of [5.47,6.49])for(const z of [.53,3.47])b(x,.451,z,.079,.902,.079,dark)
  for(let j=0;j<4;j++)carton(5.86,.288,1+j*.638,.724,.405,.57)
+ flush()
+ const props=new T.Group()
+ scene.add(props);root=props
  toolbox(5.944,.952,1.099)
  for(let j=0;j<3;j++)b(5.91,.956+j*.006,2.3,.604,.005,.868,white,0,.136*j)
  for(let j=0;j<2;j++){
@@ -571,8 +574,9 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   face(5.886,1.5,z,.24,.21,warning,-Math.PI/2)
   b(5.85,1.05,z+.32,.082,.221,.044,dark)
  }
- for(let j=0;j<3;j++)for(let k=0;k<2;k++)carton(2.67+j*1.05,k*.61,5.36,.989,.604,.938)
  face(6.926,2.811,1.38,2.29,.485,sign('КОМПЛЕКТАЦИЯ','#244550','#ffffff',5.9),-Math.PI/2)
+ flush();root=stat
+ for(let j=0;j<3;j++)for(let k=0;k<2;k++)carton(2.67+j*1.05,k*.61,5.36,.989,.604,.938)
  for(const [x,z,w,d] of layout){shade(x,z,w,d);shade(x,z,w*1.19,d*1.36)}
  flush()
  scene.background=new T.Color(0xb7d3dd)
@@ -610,7 +614,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   })
   side.intensity=mask&1?14:0
  }
- return {door,tower,illuminate,shift:(night:boolean)=>{
+ return {door,tower,illuminate,props,shift:(night:boolean)=>{
   sun.intensity=night?.075:4.75;sky.intensity=night?.12:.54;over.intensity=night?.66:1.28
   scene.environmentIntensity=night?.35:.72
   glass.color.setRGB(...(night?[.026,.085,.19]:[2.05,2.3,2.54]) as [number,number,number])

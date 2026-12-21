@@ -1,0 +1,117 @@
+#motorQuick{position:absolute;left:2%;top:calc(3% + 338px);width:263px;justify-content:flex-start;gap:10px;height:40px;padding:0 14px;border:1px solid #ffb36055;background:#101b23ed;border-radius:8px;font-size:14px}
+#motorQuick svg{color:#ffa851}
+#motorQuick:hover{background:#2b3e4d}
+#quick[hidden]~#motorQuick{display:none}
+#station #openMotor{height:34px;min-height:33px;color:#b7d9ff;background:#1c344d;border-color:#345375;font-size:13px}
+@media(max-width:980px){#motorQuick{top:calc(3% + 281px);transform:scale(.84);transform-origin:top left}}
+#motor{--line:#314453;--green:#6de9be;--amber:#ffb165;--muted:#abc0d0;position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(295px,25vw,370px);grid-template-rows:auto minmax(0,1fr);font-size:14px;background:#101d28;color:#edf5fa}
+#motor button{background:#1c2e3e;border:1px solid #384d5f;padding:0 13px;gap:8px;font-size:14px}
+#motor button:hover{border-color:var(--amber)}
+#motor :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#motor .mHead,#motor .mLesson,#motor .mFoot,#motor .mRow,#motor .mSpeed{display:flex;align-items:center;gap:16px}
+#motor .mHead{grid-column:1/-1;padding:14px 20px;border-bottom:1px solid var(--line);background:#111e2a}
+#motor .mTitle{flex:1}
+#motor small{margin:0;letter-spacing:1.4px}
+#motor .mTitle small,#motor #mScore,#motor .warm{color:var(--amber)}
+#motor h1{font-size:clamp(17px,1.65vw,24px);margin-top:2px}
+#motor .mTabs{display:flex;padding:3px;background:#091520;border-radius:8px}
+#motor .mTabs button{background:none;border:0;height:35px}
+#motor .mTabs [aria-pressed=true]{background:#314a60}
+#motor #mMount{background:#483526;color:#ffc07e;border:1px solid #b97c3f}
+#leadGroups:not(:empty),#driveKeys{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+#sopt.manual aside #leadGroups button{font-size:12px;padding:0 3px}
+#sopt #leadGroups [aria-pressed=true]{background:#463527;color:#ffbb73;border-color:#d7964b}
+#sopt.manual aside #driveKeys button{touch-action:none}
+#sopt #driveStart,#sopt #driveSupply[aria-pressed=true]{background:#17473e;color:#7debc0;border-color:#357d71}
+#sopt #driveStop,#sopt #driveLoad[aria-pressed=true]{background:#542d32;color:#ffaaa0;border-color:#a0524d}
+#sopt #driveKeys button:active{border-color:white}
+#sopt #driveCheck button{margin:5px 0;width:100%;justify-content:space-between;color:#ffbd84;padding:0 9px}
+#sopt #driveCheck button:disabled{color:#6fe5bc;opacity:1;cursor:default}
+#driveGuide{color:#bcd2e2;font-size:13px;line-height:1.45;margin-top:9px}
+#motor .mTabs svg{width:18px}
+#motor #mFlow:before,#motor #mState:before{content:"";width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor}
+#motor #mFlow[aria-pressed=true],#motor .good{color:var(--green)}
+#motor .mStage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(#aec6d81f 1px,transparent 1px) 0 0/19px 19px,radial-gradient(ellipse at 50% 49%,#3b5666,#0d1924 79%)}
+#motor .mLesson{margin:16px 20px 0;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#11202ef5}
+#motor #mScore{margin:0 0 3px 4px}
+#mLesson{font:600 15px 'Segoe UI',sans-serif;background:#11202e;color:#fff;border:0;cursor:pointer}
+#mGoal{flex:1;line-height:1.45;color:#dbe7f1}
+#motor #mNext,#motor #mReset.ready{color:#13202a;background:var(--green)}
+#motor #mRestart{font-size:23px;padding:0}
+#motor .mScene{position:relative;overflow:hidden}
+#mCanvas,#mSheet,#mSheet svg{position:absolute;inset:0;width:100%;height:100%}
+#mCanvas{cursor:grab}
+#mCanvas:active{cursor:grabbing}
+#motor .mFoot{margin:0 20px 14px;color:var(--muted);font-size:13px;min-height:34px}
+#motor #mHome{font-size:13px;height:34px;white-space:nowrap}
+#motor aside{display:block;background:#142432;padding:18px;border:0;border-left:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#425767 #142432}
+#motor .mScreen{border:1px solid #3b5264;border-radius:10px;padding:15px 17px;background:linear-gradient(120deg,#0c1b28,#0a1520);font-variant-numeric:tabular-nums}
+#motor .mRow{justify-content:space-between;font-size:13px;color:#b5c8d8;gap:4px}
+#motor .mRow b{font-weight:600}
+#motor #mState:before{margin-right:7px;vertical-align:2px}
+#motor .mSpeed{gap:9px;color:var(--muted);font-size:13px;margin:8px 0 13px}
+#motor #mRpm{font:600 40px Consolas,monospace;color:#f1f7fa;letter-spacing:-1px}
+#motor .mSpeed svg{margin-left:auto;width:38px;height:38px;color:#547288;stroke-width:2.5}
+#motor .mBar{height:6px;background:#314555;border-radius:4px;margin-top:7px;overflow:hidden}
+#mLevel{display:block;height:100%;background:var(--green)}
+#motor h2{font-size:11px;text-transform:uppercase;letter-spacing:1.55px;color:var(--muted);margin:22px 0 10px}
+#motor #mSupply{width:100%;height:42px}
+#motor #mSupply em{font:600 14px Consolas,monospace;color:#b6cddd}
+#motor #mSupply span{margin-left:auto;font-size:13px}
+#motor #mSupply i{width:31px;height:18px;border-radius:10px;background:radial-gradient(circle at 9px 9px,#e3e9ee 5px,transparent 6px),#4f6272}
+#motor #mSupply[aria-pressed=true] i{background:radial-gradient(circle at 22px 9px,#173f37 5px,transparent 6px),var(--green)}
+#motor #mSupply[aria-pressed=true] span{color:var(--green)}
+#motor .mKeys{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+#motor .mKeys button{min-width:0;padding:0 5px;font-size:13px}
+#motor :is(#mStart,#mStop){height:66px;touch-action:none;gap:14px;font-size:16px;text-align:left;--knob:#2ac68d}
+#motor #mStop{--knob:#f15d50}
+#motor .mKeys small{color:var(--muted);margin-top:1px}
+#motor .mKeys i{display:block;width:30px;height:30px;border-radius:50%;border:1px solid #ffffff45;background:linear-gradient(#fff2,#0002),var(--knob);box-shadow:0 3px 0 #0005,0 0 0 3px #0b151e,0 0 0 5px #415361}
+#motor .held i{box-shadow:inset 0 3px 4px #0007,0 0 0 4px #0b151e;transform:translateY(2px)}
+#motor aside>.mRow{padding:9px 0;border-bottom:1px solid var(--line)}
+#motor #mLoad[aria-pressed=true]{background:#62332d;color:#ffd6cc;border-color:#e2816b}
+#motor #mReason{margin-top:16px;color:#ffbe79;font-size:13px;line-height:1.45}
+#motor .mNote{color:#90a8b9;font-size:12px;margin-top:12px}
+#motor .fault{color:#ff8776;fill:#ff8776}
+#mSheet svg{stroke:none;font:600 17px 'Segoe UI',sans-serif;text-anchor:middle;fill:#eef5fc}
+#mSheet .sheet{fill:#0f1e2ceb;stroke:#42576a}
+#mSheet .title{letter-spacing:1.4px;font-size:15px;fill:#ffc187}
+#mSheet .sub{font-size:14px;fill:#bed1df}
+#mSheet .big{font-size:24px}
+#mSheet .symbol{fill:#203445;stroke:#97aebe;stroke-width:2}
+#mSheet .symbol.on{fill:#124c42;stroke:#6de9be}
+#mSheet .symbol.alarm{fill:#642d2b;stroke:#ff8776}
+#mSheet .terminal{fill:#142636;stroke:#c4d5e2;stroke-width:2}
+#mSheet .trace,#mSheet .gap{fill:none;stroke:#8ba2b5;stroke-width:3}
+#mSheet .hot{stroke:#64f3c0;stroke-width:4;filter:drop-shadow(0 0 4px #42ffc555)}
+#mSheet .pulse{pointer-events:none;fill:none;stroke:#e4fff8;stroke-width:2;stroke-dasharray:5 25;animation:motorAC .9s ease-in-out infinite alternate}
+@keyframes motorAC{to{stroke-dashoffset:-30}}
+@media(prefers-reduced-motion:reduce){#mSheet .pulse{display:none}}
+#mSheet .gap{stroke:#f2a352;stroke-dasharray:4 7}
+#mSheet .joint{cursor:pointer}
+#mSheet .joint circle+circle{fill:#ffa649;stroke:#ffdf96;stroke-width:2}
+#mSheet .joint:is(.picked,:hover) circle+circle{fill:#ffecb0;stroke:#ffb65f;stroke-width:5}
+@media(max-height:790px){
+ #motor .mHead{padding-block:8px}#motor aside{padding:12px 15px}
+ #motor .mLesson{padding:8px 12px;margin-top:9px}
+ #motor h2{margin:14px 0 8px}#motor .mScreen{padding:10px 13px}
+ #motor .mSpeed{margin:3px 0 6px}#motor aside>.mRow{padding:6px 0}
+ #motor #mReason{margin-top:10px}#motor :is(#mStart,#mStop){height:55px}
+}
+@media(max-width:960px){
+ #motor{grid-template-columns:minmax(0,1fr) 262px}
+ #motor .mHead,#motor .mLesson,#motor .mFoot{gap:9px}
+ #motor .mHead,#motor aside{padding:10px}
+ #motor .mLesson,#motor .mFoot{margin-inline:9px;font-size:12px}
+ #motor button,#motor #mLesson{font-size:13px;padding:0 6px}
+ #motor .mTabs svg{display:none}
+ #motor .mKeys button{font-size:12px}
+}
+@media(max-width:740px){
+ #motor{grid-template-columns:1fr;grid-template-rows:auto auto auto;overflow:auto}
+ #motor .mHead{flex-wrap:wrap}#motor .mLesson{flex-wrap:wrap;margin-top:5px}
+ #motor #mGoal{min-width:145px}#motor .mStage{grid-template-rows:auto minmax(280px,44vh) auto}
+ #motor #mHelp{font-size:11px}#motor .mFoot{margin-bottom:6px}
+ #motor aside{overflow:visible}#motor .mTitle{min-width:200px}
+ #motor #mSheet{overflow:auto}#mSheet svg{min-width:570px}
+}
