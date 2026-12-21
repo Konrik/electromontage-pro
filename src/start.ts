@@ -1,6 +1,7 @@
-import {manualSoptMode,motorMode,soptMode} from './mode'
+import {manualSoptMode,motorMode,motorMountMode,soptMode} from './mode'
 // esbuild includes all local modes in the same standalone HTML.
-const entry=motorMode(location)?import('./motorDesk'):
+const entry=motorMountMode(location)?import('./motorMountDesk'):
+ motorMode(location)?import('./motorDesk'):
  manualSoptMode(location)?import('./soptMountDesk'):
  soptMode(location)?import('./soptDesk'):import('./game')
 entry.catch(error=>{

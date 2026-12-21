@@ -4,13 +4,14 @@ export const resetLimit=40
 export type MotorAction='supply'|'start'|'release'|'stop'|'resume'|'load'|'reset'|'connect'
 export function motor(lesson=0){
  return {lesson,step:0,power:false,coil:false,start:false,stop:false,link:lesson!==3,
+  line:true,control:true,starter:true,
   overload:false,tripped:false,heat:0,rpm:0}
 }
 export type Motor=ReturnType<typeof motor>
 
 export function circuit(s:Motor){
- const ready=s.power&&!s.stop&&!s.tripped
- return {ready,throughStart:ready&&s.start,throughLink:ready&&s.coil&&s.link,
+ const ready=s.power&&s.control&&!s.stop&&!s.tripped
+ return {ready,running:s.coil&&s.line,throughStart:ready&&s.start&&s.starter,throughLink:ready&&s.coil&&s.link,
   canReset:s.tripped&&!s.overload&&s.heat<=resetLimit,
   holding:s.coil&&!s.start&&s.link}
 }
@@ -33,6 +34,8 @@ export function operate(s:Motor,action:MotorAction){
    if(!s.power)return 'Сначала включи ввод QF1.'
    if(s.tripped)return 'Пуск заблокирован. Сработало реле FR1.'
    if(s.stop)return 'Отпусти кнопку «Стоп».'
+   if(!s.control)return 'Разрыв цепи управления. Проверь ввод, «Стоп», FR1 и катушку.'
+   if(!s.starter)return 'Не подключена ветвь «Пуск».'
    s.start=true
    s.coil=true
    break
@@ -74,10 +77,11 @@ export function operate(s:Motor,action:MotorAction){
  return ''
 }
 export function advanceMotor(s:Motor,dt:number){
- const target=s.coil?(s.overload?1150:1450):0
- const delta=dt*(s.coil?1050:720)
+ const running=s.coil&&s.line
+ const target=running?(s.overload?1150:1450):0
+ const delta=dt*(running?1050:720)
  s.rpm+=Math.max(-delta,Math.min(delta,target-s.rpm))
- const heatTarget=s.coil?(s.overload?100:32):0
+ const heatTarget=running?(s.overload?100:32):0
  const rate=s.heat>heatTarget?16:s.overload?22:7
  s.heat+=Math.sign(heatTarget-s.heat)*Math.min(Math.abs(heatTarget-s.heat),rate*dt)
  if(s.heat>=100&&!s.tripped){

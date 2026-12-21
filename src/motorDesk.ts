@@ -1,3 +1,4 @@
+import {momentary} from './motorButtons'
 import {advanceMotor,circuit,done,instruction,lessons,motor,operate,MotorAction,resetLimit} from './motor'
 import {motorDiagram} from './motorDiagram'
 import {motorView} from './motorModels'
@@ -20,6 +21,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <div class="mTabs">
    <button id="mModel"><svg viewBox="0 0 24 24"><path d="M12 2 22 7 22 17 12 22 2 17 2 7Z M2 7 12 12 22 7 M12 12V22"/></svg>Шкаф 3D</button>
    <button id="mScheme"><svg viewBox="0 0 24 24"><path d="M2 7h4m2 0 9-5m1 5h4M4 7v11h4m8 0h4V7"/><rect x="8" y="15" width="8" height="6"/></svg>Схема</button>
+   <button id="mMount">Монтаж 3D</button>
   </div>
   <button id="mFlow" title="Подсвечивать путь тока на схеме">Путь тока</button>
  </div>
@@ -94,6 +96,7 @@ select.onchange=restart
 el('mRestart').onclick=restart
 el('mNext').onclick=()=>{select.value=String((s.lesson+1)%lessons.length);restart()}
 el('mModel').onclick=()=>show(false)
+el('mMount').onclick=()=>location.hash=location.hash.endsWith('-room')?'motor-mount-room':'motor-mount'
 el('mScheme').onclick=()=>show(true)
 el('mFlow').onclick=()=>{
  flow=scheme?!flow:true
@@ -107,34 +110,8 @@ el('mSupply').onclick=()=>act('supply')
 el('mLoad').onclick=()=>act('load')
 el('mReset').onclick=()=>act('reset')
 
-// Capture keeps the release paired with its press even outside the button.
-function momentary(id:string,down:MotorAction,up:MotorAction){
- const b=el(id)
- let pointer:number|undefined
- b.onpointerdown=e=>{
-  if(e.button!==0||pointer!==undefined)return
-  pointer=e.pointerId
-  b.setPointerCapture(e.pointerId)
-  act(down)
- }
- b.onlostpointercapture=e=>{
-  if(e.pointerId!==pointer)return
-  pointer=undefined
-  act(up)
- }
- b.onkeydown=e=>{
-  if(e.key!==' '&&e.key!=='Enter')return
-  e.preventDefault()
-  if(!e.repeat)act(down)
- }
- b.onkeyup=e=>{
-  if(e.key===' '||e.key==='Enter'){e.preventDefault();act(up)}
- }
- b.onblur=()=>{if(pointer===undefined)act(up)}
- b.onclick=e=>{if(e.detail===0){act(down);act(up)}}
-}
-momentary('mStart','start','release')
-momentary('mStop','stop','resume')
+momentary(el('mStart'),'start','release',act)
+momentary(el('mStop'),'stop','resume',act)
 window.addEventListener('blur',()=>{act('release');act('resume')})
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&document.activeElement!==select){

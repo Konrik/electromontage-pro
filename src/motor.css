@@ -17,6 +17,17 @@
 #motor .mTabs{display:flex;padding:3px;background:#091520;border-radius:8px}
 #motor .mTabs button{background:none;border:0;height:35px}
 #motor .mTabs [aria-pressed=true]{background:#314a60}
+#motor #mMount{background:#483526;color:#ffc07e;border:1px solid #b97c3f}
+#leadGroups:not(:empty),#driveKeys{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+#sopt.manual aside #leadGroups button{font-size:12px;padding:0 3px}
+#sopt #leadGroups [aria-pressed=true]{background:#463527;color:#ffbb73;border-color:#d7964b}
+#sopt.manual aside #driveKeys button{touch-action:none}
+#sopt #driveStart,#sopt #driveSupply[aria-pressed=true]{background:#17473e;color:#7debc0;border-color:#357d71}
+#sopt #driveStop,#sopt #driveLoad[aria-pressed=true]{background:#542d32;color:#ffaaa0;border-color:#a0524d}
+#sopt #driveKeys button:active{border-color:white}
+#sopt #driveCheck button{margin:5px 0;width:100%;justify-content:space-between;color:#ffbd84;padding:0 9px}
+#sopt #driveCheck button:disabled{color:#6fe5bc;opacity:1;cursor:default}
+#driveGuide{color:#bcd2e2;font-size:13px;line-height:1.45;margin-top:9px}
 #motor .mTabs svg{width:18px}
 #motor #mFlow:before,#motor #mState:before{content:"";width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor}
 #motor #mFlow[aria-pressed=true],#motor .good{color:var(--green)}

@@ -1,3 +1,6 @@
+export function motorMountMode({search,hash}:Pick<Location,'search'|'hash'>){
+ return !search.startsWith('?join=')&&(hash==='#motor-mount'||hash==='#motor-mount-room')
+}
 export function motorMode({search,hash}:Pick<Location,'search'|'hash'>){
  return !search.startsWith('?join=')&&(hash==='#motor'||hash==='#motor-room')
 }

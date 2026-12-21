@@ -8,7 +8,7 @@ const shell=0xcbd4d6,ice=0xe5eae9,steel=0x8999a1,slate=0x364953,black=0x14212c,
 type Parts=ReturnType<typeof assembly>
 
 // Open cabinet, with one moving handle, contactor armature and trip flag.
-function cabinet(a:Parts){
+function cabinet(a:Parts,part:(id:string)=>Parts,manual:boolean){
  const {box,wire,knob,root}=a
  const x=-.77
  box(x,-1.075,0,1.36,.15,.56,slate,.012)
@@ -18,37 +18,42 @@ function cabinet(a:Parts){
   box(x+.65*sign,.03,0,.056,2.06,.52,shell,.006)
   box(x,.03+sign*1.003,0,1.36,.056,.52,shell,.006)
   box(x+.61*sign,.03,.24,.028,2,.032,slate)
-  const dx=x+.528*sign
-  box(dx,0,-.076,.107,1.85,.163,0xa3b1b8)
-  for(let j=0;j<36;j++)box(dx,j*.05-.875,.008,.08,.022,.005,slate)
-  box(dx,0,.017,.054,1.85,.018,shell)
+  const dx=x+.528*sign,duct=part('КК2')
+  duct.box(dx,0,-.076,.107,1.85,.163,0xa3b1b8)
+  for(let j=0;j<36;j++)duct.box(dx,j*.05-.875,.008,.08,.022,.005,slate)
+  duct.box(dx,0,.017,.054,1.85,.018,shell)
   for(let j=0;j<3;j++)box(x+.68*sign,j*.81-.79,.205,.03,.12,.068,steel,.01)
  }
  plate(root,x,1.007,.265,1.16,.105,'ШУД-01      /      ПРЯМОЙ ПУСК')
- for(const y of [.49,-.015,-.674]){
+ for(const [i,y] of [.49,-.015,-.674].entries()){
+  const {box}=part('DR'+(i+1))
   box(x,y,-.12,.945,.111,.037,steel)
   for(const d of [-1,1])box(x,y+.05*d,-.096,.945,.013,.017,ice)
   for(let i=-9;i<=9;i++)box(x+i*.048,y,-.099,.021,.02,.009,slate)
  }
  for(const y of [.843,-.36,-.895]){
+  const {box}=part('КК1')
   box(x,y,-.08,.94,.105,.14,shell)
   for(let i=-11;i<=11;i++)box(x+i*.04,y,-.004,.021,.08,.012,slate)
   box(x,y,.006,.94,.05,.012,shell)
  }
- function screw(x:number,y:number,z:number){
+ function screw({box,knob}:Parts,x:number,y:number,z:number){
   knob(x,y,z,.026,.018,black)
   knob(x,y,z+.008,.017,.01,steel)
   box(x,y,z+.014,.024,.004,.003,black)
  }
  const phases=[0x87442d,0x1b2633,0x687488]
  const q=-1.023,k=-.552
+ const breaker=part('QF1'),km=part('KM1'),fr=part('FR1'),xt=part('XT1')
  for(let i=-1;i<=1;i++){
+  const {box}=breaker
   const tx=q+i*.105,dx=k+i*.108,c=phases[i+1]
   box(tx,.493,.018,.102,.433,.225,ice,.006)
   box(tx,.493,.11,.102,.251,.107,shell,.004)
   box(tx,.47,.162,.067,.113,.014,black)
   box(tx,.59,.166,.1,.018,.005,blue)
-  for(const d of [-1,1])screw(tx,.492+d*.163,.133)
+  for(const d of [-1,1])screw(breaker,tx,.492+d*.163,.133)
+  if(manual)continue
   wire([[tx,.698,.053],[tx,.763,.053],[tx,.812,-.034]],c,.016)
   wire([[tx,.276,.065],[tx,.188-i*.04,.057],[tx-.012,.123-i*.04,.025],
    [tx-.055,.104-i*.04,-.052],[-1.2,.12-i*.04,-.065],[-1.26,.445,-.065],
@@ -56,36 +61,64 @@ function cabinet(a:Parts){
   wire([[dx,.31,.041],[dx,.23,.05],[dx,.166,.05]],black,.02)
   wire([[dx,-.163,.058],[dx,-.243,.057],[dx,-.332,-.03],[dx,-.431,-.035],[dx,-.583,.045]],c,.016)
  }
- plate(root,q,.54,.168,.267,.064,'QF1','#193242')
- box(k,.483,.022,.376,.406,.237,slate,.012)
- box(k,.485,.136,.358,.247,.09,ice,.008)
- box(k,.445,.183,.255,.085,.023,black,.003)
- plate(root,k,.549,.183,.25,.08,'KM1')
- box(k,-.009,.016,.376,.358,.244,black,.011)
- box(k,.012,.141,.35,.205,.039,slate,.005)
- plate(root,k+.061,.049,.162,.184,.073,'FR1')
- knob(k-.103,.013,.17,.054,.023,ice)
- box(k-.103,.013,.184,.01,.077,.005,black,0,.65)
- knob(k+.107,-.046,.18,.035,.036,blue)
+ plate(breaker.root,q,.54,.168,.267,.064,'QF1','#193242')
+ km.box(k,.483,.022,.376,.406,.237,slate,.012)
+ km.box(k,.485,.136,.358,.247,.09,ice,.008)
+ km.box(k,.445,.183,.255,.085,.023,black,.003)
+ plate(km.root,k,.549,.183,.25,.08,'KM1')
+ fr.box(k,-.009,.016,.376,.358,.244,black,.011)
+ fr.box(k,.012,.141,.35,.205,.039,slate,.005)
+ plate(fr.root,k+.061,.049,.162,.184,.073,'FR1')
+ fr.knob(k-.103,.013,.17,.054,.023,ice)
+ fr.box(k-.103,.013,.184,.01,.077,.005,black,0,.65)
+ fr.knob(k+.107,-.046,.18,.035,.036,blue)
  for(let i=-1;i<=1;i++){
-  for(const y of [.633,.326,-.14])screw(k+i*.108,y,.138)
+  for(const y of [.633,.326])screw(km,k+i*.108,y,.138)
+  screw(fr,k+i*.108,-.14,.138)
+  if(manual)screw(fr,k+i*.108,.145,.138)
  }
- for(let i=0;i<4;i++){
+ if(manual){
+  breaker.box(q,.238,.085,.103,.075,.111,slate)
+  screw(breaker,q,.236,.144)
+  for(const x of [-.698,-.406]){
+   screw(km,x,.528,.185);screw(km,x,.429,.185)
+  }
+  for(const x of [-.702,-.405])screw(fr,x,.063,.179)
+  const taps=part('X1/X2')
+  for(const [i,y] of [.056,-.086].entries()){
+   taps.box(-1.024,y,.015,.337,.128,.196,ice,.006)
+   plate(taps.root,-1.024,y-.037,.115,.218,.038,'X'+(i+1))
+   for(let j=0;j<3;j++)screw(taps,-1.13+j*.105,y,.118)
+  }
+  const terminals=part('XM1')
+  terminals.box(.77,.11,.046,.835,.194,.244,slate,.012)
+  for(let i=0;i<4;i++){
+   const x=.485+i*.19
+   terminals.knob(x,.111,.163,.049,.018,i===3?0x90bf68:0xbd8542)
+   screw(terminals,x,.111,.175)
+   plate(terminals.root,x,.043,.169,.144,.047,['U1','V1','W1','PE'][i])
+  }
+  terminals.wire([[.77,.07,.018],[.77,-.015,.018],[.69,-.201,.024]],black,.035)
+ }else for(let i=0;i<4;i++){
   const y=.02-i*.029
   wire([[-1.274,y-.16,.004],[-1.133,y-.16,.049],[-.865,y-.169,.034],[-.753,y,.04]],i%2?blue:0xc55630,.01)
  }
+ const labels=manual?['L1','L2','L3','N','PE','–','U','V','W']:['1','2','PE','4','5','6','U','V','W']
  for(let i=0;i<9;i++){
+  const {box,wire,root}=xt
   const tx=-1.168+i*.082
-  box(tx,-.671,-.012,.08,.208,.19,i<2?0x2276a8:i===2?0xd4bf28:ice,.005)
-  for(const y of [-.613,-.732])screw(tx,y,.092)
-  plate(root,tx,-.673,.095,.073,.052,['1','2','PE','4','5','6','U','V','W'][i])
-  wire([[tx,-.768,.013],[tx,-.82,.013],[tx,-.87,-.041]],i<3?blue:black,.009)
+  const neutral=manual?labels[i]==='N':i<2
+  box(tx,-.671,-.012,.08,.208,.19,neutral?0x2276a8:labels[i]==='PE'?0xd4bf28:ice,.005)
+  for(const y of [-.613,-.732])screw(xt,tx,y,.092)
+  plate(root,tx,-.673,.095,.073,.052,labels[i])
+  const color=manual?(phases[i]??(neutral?blue:0x5b9e46)):(i<3?blue:black)
+  if(!manual||i<5)wire([[tx,-.768,.013],[tx,-.82,.013],[tx,-.87,-.041]],color,.009)
  }
- plate(root,-1.029,-.516,-.066,.268,.071,'XT1')
- plate(root,-1.01,-.02,-.088,.278,.116,'3 ~','#ffbe47','#182231')
- wire([[-.535,-.946,.014],[-.48,-1.051,.014],[-.192,-1.066,.194],[.035,-.992,.343],[.142,-.473,.219],[.325,-.22,.03],[.69,-.204,.022]],black,.027)
- wire([[-.16,.669,-.116],[.002,.676,-.127],[.172,.664,-.138]],black,.024)
- const lever=assembly(root),arm=assembly(root),trip=assembly(root)
+ plate(xt.root,-1.029,-.516,-.066,.268,.071,'XT1')
+ if(!manual)plate(root,-1.01,-.02,-.088,.278,.116,'3 ~','#ffbe47','#182231')
+ if(!manual)wire([[-.535,-.946,.014],[-.48,-1.051,.014],[-.192,-1.066,.194],[.035,-.992,.343],[.142,-.473,.219],[.325,-.22,.03],[.69,-.204,.022]],black,.027)
+ if(!manual)wire([[-.16,.669,-.116],[.002,.676,-.127],[.172,.664,-.138]],black,.024)
+ const lever=assembly(breaker.root),arm=assembly(km.root),trip=assembly(fr.root)
  lever.box(q,0,.192,.274,.065,.058,black,.008)
  lever.box(q,0,.223,.222,.012,.004,orange)
  arm.box(k,0,.204,.146,.048,.027,0x2881bc,.005)
@@ -140,7 +173,7 @@ function machine(a:Parts){
  return hub.finish()
 }
 
-function controls(a:Parts){
+function controls(a:Parts,part:(id:string)=>Parts,manual:boolean){
  const {root,box,knob}=a
  box(.769,.61,-.12,1.231,.753,.254,slate,.036)
  box(.769,.61,.016,1.193,.713,.048,0xe0e3df,.021)
@@ -155,30 +188,44 @@ function controls(a:Parts){
   const lamp=new T.Mesh(new T.SphereGeometry(.046,24,16),new T.MeshBasicMaterial())
   lamp.position.set(x,.849,.075);root.add(lamp);lights.push(lamp)
   plate(root,x,.742,.054,.304,.071,['СЕТЬ','РАБОТА','АВАРИЯ'][i],'#13212c')
-  knob(x,.516,.056,.125,.038,steel,40)
-  knob(x,.516,.077,.112,.036,black,40)
-  const button=assembly(root)
+  const post=i===2?a:part(i?'SB1':'SB2')
+  post.knob(x,.516,.056,.125,.038,steel,40)
+  post.knob(x,.516,.077,.112,.036,black,40)
+  if(manual&&i!==2){
+   post.box(x,.286,.064,.25,.079,.058,slate,.005)
+   for(const dx of [-.073,.073]){
+    post.knob(x+dx,.288,.095,.028,.018,steel)
+    post.box(x+dx,.288,.106,.032,.006,.005,black)
+   }
+  }
+  const button=assembly(post.root)
   button.knob(x,.516,.116,.09,.07,[0x14ab65,0xdc372b,blue][i],40)
-  plate(root,x,.345,.044,.279,.082,['ПУСК','СТОП','СБРОС'][i])
+  plate(post.root,x,manual?.366:.345,.044,.279,.082,['ПУСК','СТОП','СБРОС'][i])
   buttons.push(button.finish())
  }
  return (s:Motor)=>{
-  const on=[s.power,s.coil,s.power&&s.tripped]
+  const on=[s.power,s.coil&&s.line,s.power&&s.tripped]
   lights.forEach((l,i)=>l.material.color.setHex(on[i]?[0xffcb64,0x40ffaf,0xff6950][i]:[0x765933,0x135642,0x772c28][i]))
   buttons[0].position.z=s.start?-.035:0
   buttons[1].position.z=s.stop?-.035:0
  }
 }
 
-export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void){
+export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void,manual=false){
  const {renderer,camera,scene}=panelScene(canvas)
- const a=assembly(scene),syncCabinet=cabinet(a),syncControls=controls(a),hub=machine(a)
+ const a=assembly(scene),parts=new Map<string,Parts>(),pieces=new Map<string,T.Group>()
+ function part(id:string){
+  if(!parts.has(id))parts.set(id,assembly(a.root))
+  return parts.get(id)!
+ }
+ const syncCabinet=cabinet(a,part,manual),syncControls=controls(a,part,manual),hub=machine(a)
+ for(const [id,p] of parts)pieces.set(id,p.finish())
  a.finish()
  camera.position.set(1.06,1.04,6)
  const orbit=new OrbitControls(camera,canvas)
  orbit.minAzimuthAngle=-1.05;orbit.maxAzimuthAngle=1.05
  orbit.minPolarAngle=.87;orbit.maxPolarAngle=1.86
- orbit.minZoom=.86;orbit.maxZoom=4;orbit.zoomToCursor=true
+ orbit.minZoom=.86;orbit.maxZoom=manual?6:4;orbit.zoomToCursor=true
  const ray=new T.Raycaster()
  const targets:T.Mesh[]=[]
  function hit(x:number,y:number,z:number,w:number,h:number,id:MotorAction){
@@ -196,9 +243,15 @@ export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void){
   ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera)
   return ray.intersectObjects(targets,false)[0]?.object.userData.id
  }
+ let edit:((e:PointerEvent)=>void)|undefined,first:{x:number;y:number}|undefined
+ canvas.addEventListener('pointerup',e=>{
+  if(edit&&first&&e.button===0&&Math.hypot(e.clientX-first.x,e.clientY-first.y)<5)edit(e)
+  first=undefined
+ })
  let pressed:number|undefined,release:MotorAction|undefined,dirty=true
  canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0||!e.isPrimary)return
+  if(edit){first={x:e.clientX,y:e.clientY};return}
   const id=pick(e)
   if(!id)return
   e.stopImmediatePropagation()
@@ -212,10 +265,18 @@ export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void){
   if(release)act(release)
   pressed=release=undefined
  })
- canvas.onpointermove=e=>{if(!e.buttons)canvas.style.cursor=pick(e)?'pointer':'grab'}
+ canvas.onpointermove=e=>{if(!e.buttons)canvas.style.cursor=!edit&&pick(e)?'pointer':'grab'}
  orbit.addEventListener('change',()=>dirty=true)
  new ResizeObserver(()=>dirty=true).observe(canvas)
  return {
+  scene,camera,pieces,
+  invalidate(){dirty=true},
+  editing(callback?:typeof edit){edit=callback;first=undefined},
+  focus(x:number,y:number,zoom:number){
+   orbit.target.set(x,y,0)
+   camera.position.set(x+.04,y+.05,6)
+   camera.zoom=zoom;camera.updateProjectionMatrix();orbit.update();dirty=true
+  },
   reset(){orbit.reset();dirty=true},
   sync(s:Motor){syncCabinet(s);syncControls(s);dirty=true},
   render(s:Motor,dt:number){
@@ -229,6 +290,7 @@ export function motorView(canvas:HTMLCanvasElement,act:(key:MotorAction)=>void){
    // Slow apparent rotation so the orange marker remains legible at speed.
    hub.rotation.z-=s.rpm*dt*.0055
    renderer.render(scene,camera)
+   return true as const
   }
  }
 }
