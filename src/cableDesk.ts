@@ -2,7 +2,7 @@ import {Session} from './session'
 import {Toolkit} from './tools'
 import {Leads} from './leads'
 import {clamp} from './world'
-import {Wire,Tool,XY,jobs,dest,actual,targets,colors,colorNames,sizes,measured,pathOf,suggested,required,connected,wireProblem,jobReady,complete,distance,names,drivers,channelsY,channelsX} from './wiring'
+import {Wire,wireDraft as draft,Tool,XY,jobs,dest,actual,targets,colors,colorNames,sizes,measured,pathOf,suggested,required,connected,wireProblem,jobReady,complete,distance,names,drivers,channelsY,channelsX} from './wiring'
 const el=(s:string)=>document.getElementById(s)!
 const btn=(s:string)=>el(s) as HTMLButtonElement
 const show=(s:string,on:boolean)=>el(s).hidden=!on
@@ -11,7 +11,6 @@ const board=el('wiring'),mark=el('mark') as HTMLInputElement,section=el('section
 const toPort=el('toPort') as HTMLSelectElement
 const status=['Срез','Зачищен','Обжат','Закреплён']
 const verbs=['Зачистить','Обжать','Закрепить','Освободить']
-const draft=(id:number):Wire=>({id,via:[],color:id,size:1.5,label:jobs[id].label,ends:[0,0]})
 const ends=[0,1] as const
 const letters=['А','Б']
 type Chart={cx:number;cy:number;scale:number;hints:boolean;zoom:number}

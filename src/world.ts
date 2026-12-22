@@ -3,11 +3,18 @@ import {Bag,Kind,Op,Part,kinds,empty,catalog,problem,removalProblem,same} from '
 import {Wire,WireOp,editCircuit,touches,drivers} from './wiring'
 import {Power,cold,SwitchAction,operate} from './electric'
 import {Ticket,ticket,Service,change,orders} from './orders'
+import {extension,posts,tableBlocks,cartShift,rackShift,atTable} from './hall'
 export const protocol=10, step=1/60, depth=6, width=7, hinge=-.35, front=-2.35
 export const layout=[
  [0,-2.565,.7,.43],[-3.38,-3.22,3.55,.91],[3.57,-3.82,3.38,1.03],
  [2.28,-.85,1.02,.58],[-6.32,1.8,.99,3.2],[5.98,2,1.2,3.15],
  [-3.6,5.48,2.4,.85],[3.75,5.36,3.2,.96],[6.36,-1.9,.94,1.82],[2.3,-5.75,.68,.38]
+]
+export const hallLayout=[
+ layout[0],layout[1],[layout[2][0]+rackShift,...layout[2].slice(1)],
+ [layout[3][0]+cartShift,...layout[3].slice(1)],layout[4],layout[6],layout[7],layout[9],
+ [posts.motor.x,posts.motor.z,2.62,1.2],[posts.sopt.x,posts.sopt.z,1.91,.97],
+ ...tableBlocks
 ]
 export type Player={x:number,z:number,yaw:number,pitch:number,seq:number,bag:Bag,hand:Kind|null}
 export type World={task:Ticket,best:number[],power:Power,players:Record<string,Player>,door:number,open:boolean,revision:number,parts:Part[],wires:Wire[],rev:number}
@@ -25,23 +32,24 @@ function doorHit(x:number,z:number,angle:number){
  const t=clamp(dx*c+dz*s,0,-2*hinge)
  return Math.hypot(dx-t*c,dz-t*s)<.30
 }
-export function blocked(x:number,z:number,angle:number){
- return Math.abs(x)>width-.35||Math.abs(z)>depth-.34||layout.some(([a,b,w,d])=>
+export function blocked(x:number,z:number,angle:number,extended=false){
+ return x<.35-width||x>width+(extended?extension:0)-.35||Math.abs(z)>depth-.34||(extended?hallLayout:layout).some(([a,b,w,d])=>
  Math.abs(x-a)<w/2+.27&&Math.abs(z-b)<d/2+.27)||doorHit(x,z,angle)
 }
-export function walk(p:Player,i:Input,door:number){
+export function walk(p:Player,i:Input,door:number,extended=false){
  if(![i.x,i.z,i.yaw,i.pitch].every(Number.isFinite)||i.seq!==p.seq+1||Math.abs(i.x)>1||Math.abs(i.z)>1)return
  p.yaw=i.yaw%(2*Math.PI);p.pitch=clamp(i.pitch,-1.48,1.48);p.seq=i.seq
  const c=Math.cos(p.yaw),s=Math.sin(p.yaw),v=step*(i.fast?4:2.25)/Math.max(1,Math.hypot(i.x,i.z))
  const x=p.x+(i.x*c+i.z*s)*v,z=p.z+(i.z*c-i.x*s)*v
- if(!blocked(x,p.z,door))p.x=x
- if(!blocked(p.x,z,door))p.z=z
+ if(!blocked(x,p.z,door,extended))p.x=x
+ if(!blocked(p.x,z,door,extended))p.z=z
 }
 export function reachable(p:Player){
  const dx=-p.x,dz=front-p.z,d=Math.hypot(dx,dz)
  return p.z>front-.04&&d<2.6&&(-dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw))>d*.62&&p.pitch<.38
 }
-export function bench(p:Player){
+export function bench(p:Player,extended=false){
+ if(extended&&atTable(p,'main'))return true
  const dx=-3.16-p.x,dz=-3.04-p.z,d=Math.hypot(dx,dz)
  return p.z>-2.88&&d<=2.45&&(-dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw))>d*.48
 }
@@ -56,10 +64,10 @@ export function stock(w:World){
  }
  return b
 }
-export function apply(w:World,id:string,a:Action):string{
+export function apply(w:World,id:string,a:Action,extended=false):string{
  const p=w.players[id];if(!p||!a)return 'Нет игрока'
  switch(a.kind){
-  case 'move': if(a.input)walk(p,a.input,w.door);break
+  case 'move': if(a.input)walk(p,a.input,w.door,extended);break
   case 'door':
    if(!reachable(p)||a.revision!==w.revision)return 'Проверь положение двери'
    w.open=!w.open;w.revision++;break
@@ -68,7 +76,7 @@ export function apply(w:World,id:string,a:Action):string{
    p.hand=a.item;break
   case 'take':
   case 'return':{
-   if(!bench(p))return 'Подойди к верстаку с комплектом'
+   if(!bench(p,extended))return 'Подойди к верстаку с комплектом'
    const from=a.kind==='take'?stock(w):p.bag,sign=a.kind==='take'?1:-1
    let count=0
    for(const k of kinds){

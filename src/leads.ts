@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {WireMarkers} from './wireMarkers'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {Wire,XY,channelsX,channelsY,colors,pathOf,jobs,distance,dest} from './wiring'
 import {panelZ} from './kit'
@@ -123,10 +124,12 @@ function renderLead(g:T.Group,id:number,color:number,size:number,points:XY[],end
  if(!ends)return
  const shadow=new T.Mesh(new T.TubeGeometry(path,steps,r*1.35,6,false),shadowMat)
  shadow.position.set(.007,-.009,-.038);g.add(shadow)
+ return path
 }
 const shadowMat=new T.MeshBasicMaterial({color:0x112131,transparent:true,opacity:.27,depthWrite:false})
 export class Leads{
  group=new T.Group()
+ private marks=new WireMarkers(this.group)
  channel=sharedDuct.clone()
  private committed=new T.Group()
  private preview=new T.Group()
@@ -139,7 +142,11 @@ export class Leads{
   const signature=JSON.stringify(wires)
   if(signature===this.previous)return
   this.previous=signature;release(this.committed)
-  for(const w of wires)renderLead(this.committed,w.id,w.color,w.size,pathOf(w),w.ends,dest(w))
+  this.marks.clear(wires.map(w=>w.label))
+  for(const w of wires){
+   const path=renderLead(this.committed,w.id,w.color,w.size,pathOf(w),w.ends,dest(w))
+   if(path)this.marks.add(path,w.label)
+  }
  }
  draft(id:number,color:number,size:number,points:XY[]){
   release(this.preview)

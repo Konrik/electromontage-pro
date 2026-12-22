@@ -1,4 +1,4 @@
-import {Circuit,XY,complete,dest,jobs,targets,trainingKit,suggested,Wire} from './wiring'
+import {Circuit,XY,complete,dest,jobs,targets,trainingKit,suggested,Wire,wireDraft} from './wiring'
 import {cellX,mark} from './kit'
 
 export type Power={feed:boolean;closed:boolean[];trip:number}
@@ -96,7 +96,7 @@ export function scenario(k:number):Circuit{
  const c=trainingKit()
  for(const j of jobs){
   const id=j.id,to=k===3&&id===0?6:k===2&&id<2?1-id:id
-  const wire:Wire={id,label:j.label,color:[0,5,3,7,4,2][id],size:1.5,ends:[3,3],via:suggested(id,to)}
+  const wire:Wire={...wireDraft(id),ends:[3,3],via:suggested(id,to)}
   if(to!==id)wire.to=to
   if(k===1&&id===1)wire.ends[1]=2
   c.wires.push(wire)

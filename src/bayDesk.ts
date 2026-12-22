@@ -1,5 +1,8 @@
 import * as T from 'three'
 import {Bay,bays,atBay,Destination} from './guide'
+import {atTable} from './hall'
+import {bayProject} from './project'
+import {openSheets} from './sheets'
 import {bench,Player} from './world'
 import {BayKits,jobs} from './bayKits'
 import {bayModel} from './bayModels'
@@ -40,10 +43,9 @@ export class BayDesk{
   const b=this.builds[this.selected],{kit}=config[this.selected]
   return {value:b.mounted.length+b.cables.filter(complete).length,total:kit.fixtures.length+kit.leads.length}
  }
- constructor(scene:T.Scene,hand:T.Scene,private props:T.Group,private ctl:Controls){
+ constructor(scene:T.Scene,hand:T.Scene,private useHall:(on:boolean)=>void,private ctl:Controls){
   const model=(id:Bay)=>bayModel(scene,hand,id,config[id].kit)
   this.models={motor:model('motor'),sopt:model('sopt')}
-  props.visible=false
   for(const id of jobs)this.models[id].update(this.builds[id])
   window.addEventListener('storage',event=>{
    if(!this.enabled)return
@@ -64,7 +66,7 @@ export class BayDesk{
     <div class="kitStats"><b id="kitHeading"></b><span id="kitStatus"></span></div>
     <div id="kitContents"></div><div id="kitTools"></div>
     <div id="kitTip"></div>
-    <div class="kitActions"><button id="kitCancel">К ЩР-01</button><button id="kitReturn"></button><button id="kitTake"></button></div>
+    <div class="kitActions"><button id="kitCancel">К ЩР-01</button><button id="kitDraw">Схемы</button><button id="kitReturn"></button><button id="kitStore">Общая выдача</button><button id="kitTake"></button></div>
    </dialog>`)
   this.dialog=el('kitShelf') as HTMLDialogElement
   el('kitQuick').onclick=el('kitStation').onclick=()=>this.show()
@@ -72,6 +74,10 @@ export class BayDesk{
   el('kitCancel').onclick=()=>{this.clearGoal();this.dialog.close()}
   for(const id of jobs)el('pick-'+id).onclick=()=>{this.cases.selected=id;this.draw()}
   el('kitTake').onclick=()=>this.dispatch()
+  el('kitDraw').onclick=()=>openSheets([this.project(this.selected)],this.selected)
+  el('kitStore').onclick=()=>{
+   this.dialog.close();this.guiding=true;this.ctl.go('bench')
+  }
   el('kitReturn').onclick=()=>{
    const id=this.selected
    if(this.cases.transfer(ctl.me(),id,this.cases.places[id]==='bay'?'bag':'bench')){
@@ -90,7 +96,7 @@ export class BayDesk{
  disable(){
   if(!this.enabled)return
   this.enabled=false
-  this.props.visible=true
+  this.useHall(false)
   for(const id of jobs)this.models[id].hide()
   el('kitQuick').hidden=el('kitStation').hidden=true
   this.clearGoal()
@@ -107,10 +113,10 @@ export class BayDesk{
   this.dialog.showModal()
  }
  private draw(){
-  const id=this.selected,p=this.ctl.me(),at=bench(p),here=atBay(p,id)
+  const id=this.selected,p=this.ctl.me(),local=atTable(p,id),at=bench(p)||local,here=atBay(p,id)
   const status=this.cases.places[id],{kit,name}=config[id],b=this.builds[id]
-  const labels={bench:'На верстаке',bag:'В инвентаре',bay:'У шкафа'}
-  el('kitPlace').textContent=at?'ВЕРСТАК   /   ВЫДАЧА':here?name+'   /   РАБОЧЕЕ МЕСТО':'ЛИЧНАЯ МАСТЕРСКАЯ   /   ИНВЕНТАРЬ'
+  const labels={bench:'Готов к выдаче',bag:'В инвентаре',bay:'У шкафа'}
+  el('kitPlace').textContent=local?'ПОСТ '+bays[id].number+'   /   ВЕРСТАК':at?'ОБЩАЯ ВЫДАЧА':here?name+'   /   РАБОЧЕЕ МЕСТО':'ЛИЧНАЯ МАСТЕРСКАЯ   /   ИНВЕНТАРЬ'
   for(const key of jobs){
    const pick=el('pick-'+key)
    pick.setAttribute('aria-pressed',String(key===id))
@@ -120,16 +126,18 @@ export class BayDesk{
   el('kitStatus').textContent='Установлено '+b.mounted.length+' / '+kit.fixtures.length
   el('kitContents').innerHTML=kit.fixtures.map(f=>`<div class="${b.mounted.includes(f.id)?'kitFitted':''}"><b>${f.id}</b>${f.name}${b.mounted.includes(f.id)?' ✓':''}</div>`).join('')
   el('kitTools').textContent='Провод, бирки, наконечники, бокорезы, стриппер, пресс-клещи и отвёртка. Подключено '+b.cables.filter(complete).length+' из '+kit.leads.length+' проводов.'
-  el('kitTip').textContent=status==='bench'?at?'Забери ящик с инструментом и оставшимися деталями. Нажми G для прохода к шкафу.':'Возьми комплект на верстаке слева от ЩР-01.':
-   here?'Можно начинать монтаж.':(id==='motor'?'ШУД-01 стоит на сборочном столе':'СОПТ-01 стоит рядом со стеллажом')+' у правой стены. Подойди к нему и нажми E.'
+  el('kitTip').textContent=status==='bench'?at?'Забери ящик с инструментом и оставшимися деталями. Нажми G для прохода к шкафу.':'Комплект можно забрать рядом с '+name+' или на общей выдаче слева от ЩР-01.':
+   here?'Можно начинать монтаж.':'Пост '+bays[id].number+' справа от ЩР-01. Подойди к шкафу и нажми E.'
+  button('kitStore').hidden=at||status!=='bench'
   button('kitReturn').hidden=!(status==='bag'&&at||status==='bay'&&here)
   el('kitReturn').textContent=status==='bay'?'Забрать ящик':'Вернуть на верстак'
-  el('kitTake').textContent=status==='bench'?(at?'Взять комплект '+name:'Подойти к верстаку'):(here?'Начать монтаж':'Подойти к '+name)
+  el('kitTake').textContent=status==='bench'?(at?'Взять комплект '+name:'К верстаку '+name):(here?'Начать монтаж':'Подойти к '+name)
   this.ctl.redraw()
  }
  pick(ray:T.Ray){
   if(this.enabled)return jobs.find(id=>this.cases.places[id]==='bench'&&ray.intersectsBox(this.models[id].shelfBounds))
  }
+ stocked(id:Bay){return this.enabled&&this.cases.places[id]==='bench'}
  take(id:Bay){
   if(!this.enabled||this.cases.places[id]!=='bench'||!this.cases.transfer(this.ctl.me(),id,'bag'))return
   this.guiding=true
@@ -141,18 +149,19 @@ export class BayDesk{
   this.dialog.close()
   this.guiding=true
   if(place==='bench'){
-   if(bench(p))this.take(id)
-   else this.ctl.go('bench')
+   if(bench(p)||atTable(p,id))this.take(id)
+   else this.ctl.go(id==='motor'?'motorTable':'soptTable')
   }else if(atBay(p,id))this.use(id)
   else this.ctl.go(id)
   this.ctl.redraw()
  }
- arrive(){
-  if(this.destination!=='bench')return false
-  this.show()
+ arrive(id?:Bay){
+  if(!id&&this.destination!=='bench')return false
+  this.show(id)
   return true
  }
  near(){return this.enabled?jobs.find(id=>atBay(this.ctl.me(),id)):undefined}
+ project(id:Bay){return bayProject(id,config[id].kit,this.builds[id])}
  action(id:Bay){
   const name=bays[id].name
   return this.cases.places[id]==='bench'?'За комплектом '+name:this.cases.places[id]==='bag'?'Поставить ящик · '+name:'Продолжить монтаж '+name

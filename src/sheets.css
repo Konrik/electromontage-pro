@@ -1,0 +1,67 @@
+#sheetQuick{position:absolute;left:2%;top:calc(3% + 423px);width:263px;height:40px;padding:0 14px;gap:10px;border:1px solid #83b4ca77;border-radius:8px;background:#122d3bef;color:#def3ff;font-size:14px}
+#sheetQuick svg{color:#9ee2ff}#sheetQuick kbd{margin-left:auto}
+#sheetQuick:hover{background:#20485a}
+#sheetStation,#sopt #sheetMount,#kitShelf #kitDraw{background:#1e3745;color:#afe5ff;border:1px solid #56859c;padding:0 12px;font-size:14px}
+#station.inspecting #sheetStation{display:none}
+#sheets{width:min(1260px,96vw);height:min(820px,94vh);padding:0;background:#11202d;color:#eff6ff;border:1px solid #4f6677;border-radius:14px;box-shadow:0 22px 82px #0008;overflow:hidden}
+#sheets[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+#sheets::backdrop{background:#030e19b0;backdrop-filter:blur(5px)}
+#sheets button{height:35px;font-size:14px;background:#203342;color:#c9dce7;padding:0 12px;border:1px solid #ffffff16}
+#sheets button:hover{border-color:#ffac5e;color:white}
+#sheets button[aria-pressed=true],#sheets .sheetJump,#sheets .sheetGo button:first-child{color:#162536;background:#ffb161;border-color:#ffb161}
+#sheets .sheetTop,.sheetSwitch,.sheetTabs,.sheetEnd,.sheetGo,.drawingFoot,.sheetFilters{display:flex;align-items:center;gap:6px}
+#sheets .sheetTop,.sheetEnd{justify-content:space-between}
+#sheets .sheetTop{padding:14px 20px;background:#172a39}
+#sheets .sheetTop small{color:#99bfd4;margin:0 0 3px}
+#sheets .sheetTop strong{font:600 19px 'Segoe UI',Arial}
+#sheets .sheetSwitch{margin-left:auto;margin-right:12px}
+#sheets .sheetSwitch button[aria-pressed=true]{background:#34566a;border-color:#7ac6e8;color:white}
+#sheets .sheetTabs{padding:10px 19px}
+#sheets .sheetTabs span,.drawingFoot span{margin-right:auto;font-size:13px;color:#c2d3de}
+#sheets .sheetTabs span{margin-left:auto;margin-right:0}
+#sheets .sheetBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(304px,28vw,366px);gap:12px;padding:0 18px;min-height:0}
+#sheets .pageArea,#sheets .sheetSide{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#sheets .sheetSide{background:#192b38;border:1px solid #364856;border-radius:9px}
+#sheets .sheetList{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#506d82 #14232f;padding:12px}
+#sheets .sheetList h3{font-size:14px;color:#e8f4fc;margin:15px 0 10px}
+#sheets .sheetList p{font-size:14px;line-height:1.55}
+#sheets .wireDetail{background:#0e1f2c;border-radius:7px;padding:10px 12px;font-size:13px;line-height:1.65;color:#c4d6e2;margin-bottom:9px}
+#sheets .wireDetail b{font:600 14px 'Segoe UI';color:white;display:block;margin-bottom:7px}
+#sheets .sheetFilters{margin-bottom:6px;margin-top:10px}
+#sheets .pass{color:#61ebc5}#sheets .review{color:#ffc06b}#sheets .waiting{color:#afc7d6}
+#sheets button[aria-pressed=true] b{color:#20313b}
+#sheets .sheetPart,#sheets .sheetRun{width:100%;justify-content:flex-start;font-size:13px;text-align:left;min-height:34px;height:auto;padding:7px 6px;gap:7px;font-weight:500;border-radius:5px;border-color:transparent;margin-bottom:2px}
+#sheets .sheetPart:hover,#sheets .sheetRun:hover{border-color:#79adc2}
+#sheets .sheetList b{flex-shrink:0}#sheets .sheetPart b{min-width:57px}
+#sheets .sheetGo{border-top:1px solid #354957;padding:12px}
+#sheets .sheetGo button{flex:1}
+#sheets .sheetEnd{font-size:12px;color:#adbece;padding:10px 19px}
+#sheets .drawingFoot{padding-top:8px}
+#sheets .paper{min-height:0;overflow:auto;scrollbar-width:thin;background:#f2f4ed;background-image:linear-gradient(#5f8b9e12 1px,transparent 1px),linear-gradient(90deg,#5f8b9e12 1px,transparent 1px);background-size:20px 20px;border-radius:8px;color:#153449}
+#sheets .paper svg{display:block;stroke:#193e50;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#sheets svg text{fill:#17394a;stroke:none;font-family:Consolas,monospace;font-weight:bold;paint-order:stroke}
+#sheets svg .paper,#sheets circle{fill:#fcfcf7}
+#sheets .unit{cursor:pointer}#sheets .unit:hover rect{stroke:#ed6b14;stroke-width:3}
+#sheets .rim{fill:#d5e0df55;stroke:#6d8792}
+#sheets .metal{fill:#cedad9}#sheets .copper{fill:#dbaf78}#sheets .thin{stroke-width:1}
+#sheets .unit.fitted rect,#sheets .unit.fitted circle{fill:#b3ebd8;stroke:#217e71}
+#sheets .unit.chosen rect{fill:#ffdaa7;stroke:#b45314}
+#sheets .trace{pointer-events:none}
+#sheets .trace polyline{fill:none;stroke:white;stroke-width:7}
+#sheets .trace polyline+polyline{stroke:#db5312;stroke-width:3.5}
+#sheets .traced polyline+polyline{stroke:#0067b4}
+#sheets .trace circle{stroke:#d24f12;fill:white;stroke-width:3}
+#sheets .trace text{stroke:white;stroke-width:4;fill:#b33e0b}
+#sheets .bus{stroke-width:6}#sheets .earth{stroke:#1a8668;stroke-dasharray:9 4}
+#sheets .neutral{stroke:#2578a5}#sheets .dash{stroke-dasharray:5 6;stroke:#90a2a7}
+#sheets .ink{display:inline-block;width:12px;height:12px;border:1px solid #788d9b;border-radius:50%;vertical-align:middle}
+#sheets table{width:100%;border-collapse:collapse;background:#f3f6f1;font-size:14px;text-align:left;white-space:nowrap}
+#sheets th{position:sticky;top:0;background:#d3e1e4;color:#19394c;z-index:1}
+#sheets th,#sheets td{padding:10px 8px;border-bottom:1px solid #c8d5d5}
+#sheets td button{background:none;color:#102f41;border:0;padding:0;height:auto;font:600 14px Consolas}
+#sheets tbody tr{cursor:pointer}
+#sheets tr.picked,#sheets tbody tr:hover{background:#ffe1b2}
+#sheets td.pass{color:#087858}#sheets td.waiting,#sheets .tablePaper p{color:#4e6474}#sheets td.review{color:#a93e11}
+#sheets .tablePaper p{padding-left:12px}
+@media(max-width:980px){#sheetQuick{top:calc(3% + 353px);transform:scale(.84);transform-origin:top left}#sheets .sheetBody{grid-template-columns:minmax(0,1fr) 270px;gap:7px;padding:0 8px}#sheets button{font-size:12px;padding:0 8px}#sheets .sheetTabs span{display:none}#sheetStation{font-size:12px;padding:0 6px}}
+@media(max-width:720px){#sheets .sheetBody{grid-template-columns:1fr;grid-template-rows:57% minmax(0,1fr)}#sheets .sheetTop{padding:6px}#sheets .sheetTop strong{font-size:14px}#sheets .sheetTop small,.sheetEnd span+span{display:none}#sheets .sheetTabs{padding:5px}#sheets .sheetSwitch{margin-right:0}#sheets .sheetSide{grid-template-columns:minmax(0,1fr) auto}#sheets .sheetGo{flex-direction:column}#sheets .sheetGo button{flex:none}}

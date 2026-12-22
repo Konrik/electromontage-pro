@@ -1,6 +1,8 @@
 import {Build,Point,Kit,cable,colors,complete,emptyBuild,gauges,tag,terminate,unfinishedLead} from './mountKit'
 import {Loom,MountView} from './panelLoom'
 import {Tool} from './wiring'
+import {bayProject} from './project'
+import {openSheets,sheetActive} from './sheets'
 
 type Camera=[string,number,number,number]
 type Context={
@@ -46,6 +48,7 @@ export function openMount(config:Workshop,visit?:{build:Build;leave:(build:Build
    <button id="backStand">← ${visit?'В цех':name}</button>
    <div class="dcTitle"><small>${name} &nbsp; / &nbsp; МАСТЕРСКАЯ</small><h1>Ручной монтаж</h1></div>
    <div class="dcTabs">${taskNames.map((t,i)=>'<button id="step'+i+'">'+t+'</button>').join('')}</div>
+   <button id="sheetMount" title="Схемы (B)">Схемы</button>
    <button id="undoBuild" title="Отменить последнее действие">↶ Отменить</button>
   </div>
   <section class="dcStage">
@@ -448,8 +451,16 @@ export function openMount(config:Workshop,visit?:{build:Build;leave:(build:Build
   const before=JSON.stringify(m)
   m=emptyBuild();remember(before);staged=false;tab=0;partId=nextPart();chooseLead(0);overview();paint()
  }
+ function drawings(){
+  if(loom.busy)return tell('Дождись завершения операции')
+  const key=hash==='motor'?'motor':'sopt'
+  openSheets([bayProject(key,kit,m)],key,{wire:tab===1?draft.id:undefined,
+   locate:tab===2||start!==-1||staged?undefined:inspect})
+ }
+ el('sheetMount').onclick=drawings
  window.addEventListener('keydown',e=>{
-  if(loom.busy||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
+  if(sheetActive()||loom.busy||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
+  if(e.code==='KeyB'&&!e.repeat)return drawings()
   if(e.code==='Escape'){
    if(visit&&!staged&&start===-1&&!e.repeat)return leave()
    if(tab===2)return

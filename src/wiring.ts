@@ -29,6 +29,8 @@ for(let i=0;i<3;i++){
 }
 export const targets=[...jobs.map(j=>j.b),port('XT4','XT4 · N',cellX(7)-.014,1.183,1)]
 export type Wire={id:number;to?:number;color:number;size:number;label:string;via:XY[];ends:[number,number]}
+// The same bill of materials feeds the practice panel, the cutter and its drawings.
+export const wireDraft=(id:number):Wire=>({id,via:[],color:[0,5,3,7,4,2][id],size:1.5,label:jobs[id].label,ends:[0,0]})
 export type Circuit={wires:Wire[];parts:Part[]}
 export type WireOp=({kind:'cut';wire:Wire}|{kind:'finish';id:number;end:0|1;reverse:boolean}|{kind:'discard';id:number})&{rev:number;tool:Tool}
 export function complete(w:Wire){return w.ends.every(n=>n===3)}

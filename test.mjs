@@ -570,30 +570,42 @@ console.log('PASS tools, six routes, invalid edits, partial saves, legacy import
 for(const part of [...plan].reverse()){assert.equal(mount(part,'remove'),'');verifyCounts()}
 assert.equal(amount(person.bag),14)
 console.log('PASS stock, ownership, two fasteners, collision, wrong row, complete assembly, save replay, disassembly')
-const workshopCode=await build({stdin:{contents:"export * from './src/bayKits';export * from './src/guide'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
-const {atBay,isBay,BayKits,bays}=await import('data:text/javascript;base64,'+Buffer.from(workshopCode.outputFiles[0].contents).toString('base64'))
+const workshopCode=await build({stdin:{contents:"export * from './src/bayKits';export * from './src/guide';export * from './src/hall';export {hallLayout} from './src/world'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
+const {atBay,isBay,BayKits,bays,tableOf,isTable,atTable,hallLayout}=await import('data:text/javascript;base64,'+Buffer.from(workshopCode.outputFiles[0].contents).toString('base64'))
+assert(blocked(8,0,0)&&!blocked(8,0,0,true))
+assert(blocked(16,0,0,true))
+for(const [x,z] of hallLayout)assert(blocked(x,z,0,true))
+for(const extended of [true,false]){
 for(const angle of [0,2.06]){
- for(const [x,z] of [[0,2.22],[-3.16,-1.6],[.04,-.57],[5,-5],[-5,4],[4,.3],[0,-4.88],[2,1.3]]){
-  for(const to of ['bench','cabinet','motor','sopt']){
+ const starts=[[0,2.22],[-3.16,-1.6],[.04,-.57],[5,-5],[-5,4],[4,.3],[0,-4.88],[2,1.3]]
+ if(extended)starts.push([15.4,5.2],[10.25,-.59],[5.25,-1.01],[8.16,-1.41])
+ for(const [x,z] of starts){
+  for(const to of extended?['bench','cabinet','motor','sopt',...Object.keys(tableOf)]:['bench','cabinet']){
    const walker={...person,x,z,yaw:6.14,seq:0}
-   const path=route(walker,to,angle)
+   const path=route(walker,to,angle,extended)
    assert.ok(path.length)
-   for(let j=0;j<600&&path.length;j++){
+   for(let j=0;j<750&&path.length;j++){
     const guide=approach(walker,path[0],to)
     if(guide.dist<.03&&(path.length>1||guide.aligned))path.shift()
-    walk(walker,{...guide,seq:walker.seq+1,fast:false},angle)
-    assert(!blocked(walker.x,walker.z,angle))
+    walk(walker,{...guide,seq:walker.seq+1,fast:false},angle,extended)
+    assert(!blocked(walker.x,walker.z,angle,extended))
    }
    assert.equal(path.length,0,JSON.stringify({x,z,to,angle,path,walker}))
-   assert(isBay(to)?atBay(walker,to):to==='bench'?bench(walker):reachable(walker))
+   assert(isTable(to)?atTable(walker,tableOf[to]):isBay(to)?atBay(walker,to):to==='bench'?bench(walker):reachable(walker))
   }
  }
 }
-console.log('PASS paths to bench and cabinet with door open and closed')
+}
+console.log('PASS paths and collisions in the original room and extended workshop')
 for(const id of ['motor','sopt']){
  const cases=new BayKits(),other=id==='motor'?'sopt':'motor'
  const counter={...person,x:-3.16,z:-2.14,yaw:0}
- const site={...person,x:bays[id].stop,z:bays[id].z,yaw:-Math.PI/2}
+ const site={...person,x:bays[id].x,z:bays[id].stop,yaw:0}
+ const desk={...person,x:bays[id].desk,z:-1.41,yaw:0}
+ assert(!cases.transfer(desk,other,'bag'))
+ assert(cases.transfer(desk,id,'bag'))
+ assert(!cases.transfer(counter,id,'bag'))
+ assert(cases.transfer(desk,id,'bench'))
  assert(!cases.transfer(site,id,'bag'))
  assert(!cases.transfer(site,id,'bay'))
  assert(cases.transfer(counter,id,'bag'))
@@ -615,6 +627,53 @@ for(const id of ['motor','sopt']){
  assert(cases.transfer(site,id,'bay'))
  assert.equal(cases.hand,other)
  assert.equal(cases.carrying.length,1)
+}
+{
+ const w=createWorld(),player=join(w,'1')
+ Object.assign(player,{x:bays.main.desk,z:-1.41,yaw:0})
+ assert(apply(w,'1',all),'the network room must not accept stock from the local bench')
+ assert.equal(apply(w,'1',all,true),'')
+ assert.equal(amount(player.bag),total)
+ assert.equal(amount(stock(w)),0)
+ Object.assign(player,{x:-3.16,z:-2.14})
+ assert.equal(apply(w,'1',{kind:'return',item:'all'},true),'')
+ assert.equal(amount(stock(w)),total)
+}
+{
+ const buildSheets=await build({stdin:{contents:"export * from './src/project';export * from './src/projectSvg';export {kit as motor} from './src/motorMount';export {kit as dc} from './src/soptMount'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
+ const {bayProject,panelProject,motor,dc,checkRun,mounting,singleLine}=await import('data:text/javascript;base64,'+Buffer.from(buildSheets.outputFiles[0].contents).toString('base64'))
+ const kitBoard=panelProject({parts:plan,wires:[{id:0,ends:[3,3],size:1.5,label:'W01',to:6,color:0,via:[]}]},true)
+ assert.equal(kitBoard.parts.filter(q=>q.fitted).length,14)
+ assert.equal(kitBoard.wires[0].fitted.wrong,'XT4 · N')
+ assert(checkRun(kitBoard.wires[0]))
+ assert(singleLine(kitBoard).includes('S3'))
+ for(const lighting of [true,false]){
+  assert(panelProject(scenario(0),lighting).wires.every(wire=>!checkRun(wire)))
+  assert.equal(panelProject(scenario(1),lighting).wires.filter(checkRun).length,1)
+  assert.equal(panelProject(scenario(2),lighting).wires.filter(checkRun).length,2)
+  assert.equal(panelProject(scenario(3),lighting).wires.filter(checkRun).length,1)
+ }
+ assert.notEqual(mounting(kitBoard,kitBoard.wires[0]),mounting(kitBoard,kitBoard.wires[0],undefined,true))
+ for(const [name,kit,n] of [['motor',motor,25],['sopt',dc,42]]){
+  const fixture={mounted:kit.fixtures.map(q=>q.id),cables:kit.leads.map((l,i)=>({...kit.fresh(i),via:l.tray,ends:[3,3]}))}
+  const p=bayProject(name,kit,kit.restoreBuild(fixture))
+  assert.equal(p.wires.length,n)
+  assert.equal(p.parts.length,kit.fixtures.length)
+  assert(singleLine(p).includes(name==='motor'?'Самоподхват':'QF16'))
+  for(const wire of p.wires){
+   assert.equal(checkRun(wire),'')
+   assert(wire.fitted.mm>0)
+   assert.deepEqual(wire.path,wire.fitted.path)
+   assert(wire.units.every(id=>p.parts.some(q=>q.id===id&&q.fitted)))
+   assert(!/NaN|undefined/.test(mounting(p,wire)))
+  }
+  const run=p.wires[0]
+  run.fitted.ends=[2,3];assert.equal(checkRun(run),'Не оконцован')
+  run.fitted.ends=[3,3];run.fitted.gauge=4;assert.equal(checkRun(run),'Другое сечение')
+  run.fitted.gauge=run.gauge;run.fitted.mark='ZZ';assert.equal(checkRun(run),'Другая бирка')
+  run.fitted.mark=run.label;run.fitted.color='#111';assert.equal(checkRun(run),'Другой цвет')
+ }
+ console.log('PASS panel drawings, 67 manual runs, project vs actual, destination, gauge, tag, colour and termination checks')
 }
 console.log('PASS personal cabinet kits: collection, carrying, matching bay, return and routes')
 {

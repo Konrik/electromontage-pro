@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {WireMarkers} from './wireMarkers'
 import {toolModel} from './tools'
 import {Tool} from './wiring'
 import {Build,Cable,Point,colors,Kit} from './mountKit'
@@ -32,6 +33,7 @@ export class Loom{
  private runs=new Map<number,{group:T.Group;path:T.CurvePath<T.Vector3>;body:T.MeshStandardMaterial;arrow:T.Mesh;direction:number}>()
  private guide=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffbb55,depthTest:false}))
  private tips=new T.Group()
+ private marks:WireMarkers
  private tools=new Map<Tool,ReturnType<typeof toolModel>>()
  private motion?:{tool:ReturnType<typeof toolModel>;start:number;ms:number;done:()=>void}
  private outline=new T.Box3Helper(new T.Box3(),0xffb250)
@@ -41,6 +43,7 @@ export class Loom{
  private metals=[0x394853,0xe18949,0xd0e4ef,0x55f1bc].map(color=>new T.MeshStandardMaterial({color}))
  constructor(private view:MountView,private canvas:HTMLCanvasElement,private kit:Kit){
   view.scene.add(this.guide,this.tips,this.outline)
+  this.marks=new WireMarkers(view.scene)
   this.guide.renderOrder=6
   this.guide.visible=this.outline.visible=false
  }
@@ -95,9 +98,11 @@ export class Loom{
    run.body.dispose();this.runs.delete(id)
   }
   this.tips.clear()
+  this.marks.clear(m.cables.map(c=>c.mark))
   for(const w of m.cables){
    if(!this.runs.has(w.id))this.make(w)
    const run=this.runs.get(w.id)!
+   if(selected<0||selected===w.id)this.marks.add(run.path,w.mark)
    run.body.color.set(colors[w.color])
    if(selected>=0&&selected!==w.id)run.body.color.multiplyScalar(.46)
    const pts=this.kit.route(w)
