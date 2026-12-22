@@ -1,5 +1,6 @@
 import {atBay,Bay} from './guide'
 import {bench,Player} from './world'
+import {atTable} from './hall'
 
 // A personal workshop has one reusable case per job. It includes the remaining
 // hardware, wire stock and tools. Installed pieces live only in the panel save.
@@ -19,7 +20,7 @@ export class BayKits{
   const prev=this.places[id]
   if(prev===next)return false
   if(prev==='bench'||next==='bench'){
-   if(!bench(p)||prev==='bay'||next==='bay')return false
+   if(!(bench(p)||atTable(p,id))||prev==='bay'||next==='bay')return false
   }else if(!atBay(p,id))return false
   this.places[id]=next;this.selected=id
   return true

@@ -242,6 +242,23 @@ export function focusedPanel(cabinet='ЩР-01'){
   for(let i=0;i<12;i++)g.fillRect(286+i*7,16,2+i%3,80)
  })
  box(.306,.883,-2.91,.14,.032,.001,0xffffff,spec)
+ for(const [i,y] of [1.49,1.10].entries()){
+  const plate=tag(196,89,g=>{
+   g.fillStyle='#213c4d';g.fillRect(0,0,196,89)
+   g.fillStyle='#f6edce';g.font='bold 68px Consolas';g.fillText('DR'+(i+1),30,66)
+  })
+  box(-.449,y,-2.902,.057,.027,.003,0xffffff,plate)
+ }
+ const legends=tag(1024,90,g=>{
+  g.fillStyle='#ebebdb';g.fillRect(0,0,1024,90)
+  g.font='bold 48px Consolas';g.textAlign='center'
+  for(let i=0;i<4;i++){
+   g.fillStyle=i===3?'#145999':'#183643'
+   g.fillRect(256*i,0,4,90)
+   g.fillText('XT'+(i+1)+' · '+(i===3?'N':'L'+(i+1)),128+i*256,61,230)
+  }
+ })
+ box(0,.999,panelZ+.022,.226,.021,.003,0xffffff,legends)
  if(cabinet==='ЩО-01'){
   const plaque=tag(768,80,g=>{
    g.fillStyle='#163b47';g.fillRect(0,0,768,80)

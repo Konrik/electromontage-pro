@@ -28,7 +28,7 @@
 #kitContents .kitFitted,#kitContents .kitFitted b{color:#70e1be}
 #kitTools,#kitTip{font-size:14px;color:#bcd0df;line-height:1.45;margin-top:11px}
 #kitTip{color:#ffd099}
-#kitShelf .kitActions{justify-content:flex-end;margin-top:20px}
+#kitShelf .kitActions{justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 #kitShelf #kitCancel{margin-right:auto}
 #kitShelf #kitTake{color:#15212b;background:#ffa146;border-color:#ffb461;font-weight:700}
 #kitShelf #kitTake:hover{background:#ffbf7f}

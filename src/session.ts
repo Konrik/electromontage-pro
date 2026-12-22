@@ -38,6 +38,7 @@ export class Session {
  practice=this.mode.practice
  saveKey=this.lighting?'lighting-1.0':this.lab?'test-1.0':this.practice?'practice-1.0':'assembly-1.0'
  personal=this.mode.personal
+ get extended(){return this.personal&&!this.practice}
  get me(){return this.world.players[this.id]}
  constructor(){
   const me=join(this.world,this.id)
@@ -82,7 +83,7 @@ export class Session {
    if(!this.online)return
    if(!i.x&&!i.z&&this.me.yaw===i.yaw%(2*Math.PI)&&this.me.pitch===i.pitch){tick(this.world);return}
   }
-  apply(this.world,this.id,{kind:'move',input:i});tick(this.world)
+  apply(this.world,this.id,{kind:'move',input:i},this.extended);tick(this.world)
   if(this.online){
    this.pending.push(i);this.out.push({kind:'move',input:i})
    if(this.pending.length>180)this.socket?.close()
@@ -99,7 +100,7 @@ export class Session {
   if(this.connecting)return this.feedback('Подключение к мастерской…')
   if(this.online){this.out.push(a);this.flush(true);return}
   const rev=this.world.rev
-  const error=apply(this.world,this.id,a)
+  const error=apply(this.world,this.id,a,this.extended)
   if(error)this.feedback(error)
   if(this.personal&&rev!==this.world.rev){if(a.kind!=='switch'&&a.kind!=='reading'&&a.kind!=='accept')this.edited=true;this.save()}
  }

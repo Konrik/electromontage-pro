@@ -479,7 +479,7 @@ export class Station{
  frame(dt:number,stamp:string){
   if(!this.active)return
   const w=this.session.world,p=this.session.me
-  if((this.build||this.panelView)&&!canBuild(w,p)||this.depot&&!bench(p)){
+  if((this.build||this.panelView)&&!canBuild(w,p)||this.depot&&!bench(p,this.session.extended)){
    this.close();this.notify('Рабочее место недоступно');return
   }
   if(this.build&&w.power.feed&&!this.testing)this.switchWork(false,true)

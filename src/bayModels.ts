@@ -29,7 +29,6 @@ function carryCase(parent:T.Object3D,id:Bay){
 export function bayModel(scene:T.Scene,hand:T.Scene,id:Bay,kit:Kit){
  const root=new T.Group(),station=bays[id]
  scene.add(root)
- root.rotation.y=-Math.PI/2
  root.scale.setScalar(station.scale)
  root.position.set(station.x,station.height,station.z)
  let pieces:Map<string,T.Group>
@@ -49,20 +48,40 @@ export function bayModel(scene:T.Scene,hand:T.Scene,id:Bay,kit:Kit){
  }
  const wires=new T.Group()
  root.add(wires)
+ // Reuse the actual fixture meshes. A fitted component leaves the parts tray.
+ const tray=new T.Group(),samples=new Map<string,T.Group>()
+ scene.add(tray)
+ const cols=id==='sopt'?9:7
+ kit.fixtures.forEach(({id:key},i)=>{
+  const item=pieces.get(key)!.clone()
+  item.rotation.x=-Math.PI/2
+  const bounds=new T.Box3().setFromObject(item),size=bounds.getSize(new T.Vector3())
+  const scale=Math.min(1.21/cols/size.x,.116/size.z,.115/size.y,.66)
+  item.scale.setScalar(scale)
+  item.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale)
+  item.position.x+=station.desk+((i%cols)-(cols-1)/2)*1.25/cols
+  item.position.y=.949-bounds.min.y*scale
+  item.position.z+=station.benchZ-.05+Math.floor(i/cols)*.146
+  samples.set(key,item);tray.add(item)
+ })
  const paint=colors.map(color=>new T.MeshStandardMaterial({color,roughness:.55}))
  const box=carryCase(scene,id),held=box.clone()
  const shelfBounds=new T.Box3()
  hand.add(held);held.visible=false;held.rotation.set(.37,-.32,-.08);held.scale.setScalar(1.32)
  function place(at:CasePlace){
   box.visible=at!=='bag'
-  box.rotation.y=at==='bay'?-Math.PI/2:0
+  tray.visible=at==='bench'
   if(at==='bench'){
    box.position.set(id==='motor'?-3.66:-2.92,2.421,-3.46)
    shelfBounds.setFromObject(box)
-  }else box.position.set(id==='motor'?5.62:5.79,.134,id==='motor'?2.86:-1.23)
+  }else box.position.set(station.desk,1.081,station.benchZ+.14)
  }
  function update(build:Build){
-  for(const [key,p] of pieces)p.visible=build.mounted.includes(key)
+  for(const [key,p] of pieces){
+   p.visible=build.mounted.includes(key)
+   const sample=samples.get(key)
+   if(sample)sample.visible=!p.visible
+  }
   for(const w of wires.children)(w as T.Mesh).geometry.dispose()
   wires.clear()
   for(const c of build.cables){
@@ -71,5 +90,5 @@ export function bayModel(scene:T.Scene,hand:T.Scene,id:Bay,kit:Kit){
    wires.add(new T.Mesh(tube,paint[c.color]))
   }
  }
- return {held,shelfBounds,place,update,hide(){root.visible=box.visible=held.visible=false}}
+ return {held,shelfBounds,place,update,hide(){tray.visible=root.visible=box.visible=held.visible=false}}
 }

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {toolModel} from './tools'
-import {layout,front,hinge} from './world'
+import {layout,hallLayout,front,hinge,width} from './world'
+import {extension,rackShift,cartShift,benchWidth,benchDepth,posts,tables,printClip} from './hall'
 const dark=0x202c34,iron=0x43525c,black=0x10181f,steel=0x98a6ac,white=0xe1e6e5,
  orange=0xf36820,blue=0x166187,red=0xb4321f,yellow=0xf4b328,wood=0xbe8d59,teal=0x28505b
 type Paint=number|T.Material
@@ -22,7 +23,7 @@ function sign(label:string,bg:string,fg='#ffffff',ratio=4){
 }
 import {rand,surfaces,reflection} from './materials'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-export function workshop(scene:T.Scene,panelName='ЩР-01'){
+export function workshop(scene:T.Scene,panelName='ЩР-01',extended=false){
  let root=new T.Group();scene.add(root)
  const {floor:slab,plaster:wall,paint:base,bare,rubber,oak,carton:board}=surfaces()
  const metalColors=[iron,steel,0x85949b,0x727f8b,0x98a6ac,0x8795a1,0x73828b,0xb6bfc5,0xc8d1d4,0xb8c0c5]
@@ -81,13 +82,22 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   for(let i=0;i<64;i++){g.fillStyle='rgba(9,17,25,0.038)';g.fillRect(i,i,256-i*2,256-i*2)}
  })})
  function shade(x:number,z:number,w:number,d:number,y=.006){floor(x,y,z,w*1.52,d*1.7,ao)}
+ const props=new T.Group(),wing=new T.Group(),shelving=new T.Group(),chest=new T.Group()
+ scene.add(props,wing,shelving,chest)
+ function endWall(x:number){
+  b(x+.06,2.6,0,.12,5.2,12,wall)
+  for(const [y,h,p] of [[.85,1.7,teal],[1.75,.045,0x54818a],[.09,.18,dark]])b(x-.025,y,0,.05,h,12,p)
+  for(let z=-5.4;z<=5.4;z+=2.68)b(x-.17,2.55,z,.22,5.1,.22,iron)
+  for(let z=-5;z<=5;z+=2)shade(x-.1,z,.6,2.72)
+ }
  floor(0,0,0,14,12,slab)
  for(let i=-6;i<=6;i+=2)b(i,.0001,0,.005,.001,12,0x41413f)
  for(let i=-5;i<=5;i+=2)b(0,.0001,i,14,.001,.005,0x41413f)
  for(const s of [-1,1]){
-  b(0,2.6,s*6.06,14,5.2,.12,wall);b(s*7.06,2.6,0,.12,5.2,12,wall)
+  b(0,2.6,s*6.06,14,5.2,.12,wall)
+  if(s<0)b(-7.06,2.6,0,.12,5.2,12,wall)
   for(const [y,h,p] of [[.85,1.7,teal],[1.75,.045,0x54818a],[.09,.18,dark]]){
-   b(0,y,s*5.976,14,h,.05,p);b(s*6.975,y,0,.05,h,12,p)
+   b(0,y,s*5.976,14,h,.05,p);if(s<0)b(-6.975,y,0,.05,h,12,p)
   }
   for(let i=-6;i<=6;i+=3){
    b(i,2.55,s*5.87,.21,5.1,.23,iron);b(i,2.55,s*5.735,.31,5.1,.045,dark)
@@ -98,14 +108,14 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   for(let j=0;j<3;j++)cyl(0,3.54+j*.16,s*5.58,.052,14,j?iron:red,'x')
   for(let x=-6;x<=6;x+=1.5)b(x,3.7,s*5.58,.052,.5,.136,steel)
   for(let x=-6;x<=6;x+=3)shade(x,5.89*s,3.8,.51)
-  for(let z=-5;z<=5;z+=2)shade(6.9*s,z,.6,2.72)
+  if(s<0)for(let z=-5;z<=5;z+=2)shade(-6.9,z,.6,2.72)
  }
  b(0,5.16,0,14,.12,12,iron)
  for(let x=-7;x<7;x+=.32)b(x,5.07,0,.108,.075,12,0x73828b)
  for(let z=-5.4;z<=5.4;z+=2.68){
   for(const y of [4.23,4.98])b(0,y,z,14,.12,.19,dark)
   for(let j=-7;j<7;j++)b(j+.5,4.61,z,1.27,.086,.093,iron,j%2?.65:-.65)
-  for(const x of [-6.83,6.83])b(x,2.55,z,.22,5.1,.22,iron)
+  b(-6.83,2.55,z,.22,5.1,.22,iron)
  }
  for(const x of [-4,0,4])for(const z of [-3.98,-1.3,1.38,4.06]){
   for(const a of [-.87,.87])cyl(x+a,4.45,z,.012,1.16,black)
@@ -160,7 +170,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   for(let i=-128;i<=512;i+=128){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,0);g.lineTo(i+128,64);g.lineTo(i+64,64);g.fill()}
  })})
  for(const x of [-1.34,1.34]){
-  b(x,.002,-2.61,.063,.003,2.75,yellow)
+  if(!extended||x<0)b(x,.002,-2.61,.063,.003,2.75,yellow)
   b(x,.002,3.12,.069,.003,5.76,yellow)
   b(x*3.4,.002,.22,6.44,.003,.069,yellow)
  }
@@ -388,6 +398,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   }
  }
  // Fasteners and cross-bracing on the storage rack.
+ flush();root=shelving
  for(const x of [1.935,3.57,5.205]){
   for(let i=0;i<5;i++){
    b(x,.16+i*.589,-3.301,.117,.136,.018,orange)
@@ -399,6 +410,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   }
  }
  rack(layout[2][0],-3.82,3.38,1.03)
+ flush();root=stat
  const holes=paint(64,64,g=>{g.fillStyle='#364850';g.fillRect(0,0,64,64);g.fillStyle='#101820';g.fillRect(20,15,24,34)})
  holes.wrapS=holes.wrapT=T.RepeatWrapping;holes.repeat.set(78,26)
  const peg=new T.MeshStandardMaterial({map:holes})
@@ -460,7 +472,6 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
    cyl(x+s*.033,y-.073,-3.467,.013,.008,black,'z')
   }
  }
- equipment('power',2.049,1.121,-.957,.00138,0,.62)
  equipment('power',-5.058,1.137,-3.068,.00148,0,.37)
  for(let j=0;j<10;j++){
   b(-4.825+.32*j,1.194,-3.424,.294,.145,.25,j%3?blue:orange)
@@ -479,6 +490,8 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
  }
  toolbox(-4.348,.942,-3.025)
  // Rolling tool chest
+ flush();root=chest
+ equipment('power',2.049,1.121,-.957,.00138,0,.62)
  for(const x of [1.897,2.658])for(const z of [-1.04,-.66]){
   cyl(x,.086,z,.083,.061,black,'z');cyl(x,.086,z,.038,.071,steel,'z')
  }
@@ -511,6 +524,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   tube([[x,1.022,-.768],[x,1.044,-.706],[x+.062,1.01,-.561],[x+.097,.934,-.521],[x+.117,.623,-.508],[x+.258,.522-i*.044,-.493],[x+.355,.713,-.497],[x+.362,.927,-.531],[x+.32,.961,-.655],[x+.303,.951,-.86]],.0055,p)
   cyl(x+.303,.954,-.859,.013,.152,p,'z');cyl(x+.303,.954,-.966,.004,.072,steel,'z')
  }
+ flush();root=stat
  for(let i=0;i<2;i++){
   const x=-1.88-.304*i
   b(x,1.968,-3.5,.106,.052,.132,iron)
@@ -558,13 +572,13 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   b(-6.35,.061,.788+j*1.016,.994,.12,.98,wood)
   for(const s of [-1,1])b(-6.31+s*.217,.167,.788+j*1.016,.082,.094,.72,wood)
  }
+ flush();root=props
+ endWall(width)
+ if(extended)b(1.34,.002,-2.61,.063,.003,2.75,yellow)
  b(5.98,.914,2,1.2,.076,3.15,wood)
  b(5.98,.253,2,1.135,.069,3.08,iron)
  for(const x of [5.47,6.49])for(const z of [.53,3.47])b(x,.451,z,.079,.902,.079,dark)
  for(let j=0;j<4;j++)carton(5.86,.288,1+j*.638,.724,.405,.57)
- flush()
- const props=new T.Group()
- scene.add(props);root=props
  toolbox(5.944,.952,1.099)
  for(let j=0;j<3;j++)b(5.91,.956+j*.006,2.3,.604,.005,.868,white,0,.136*j)
  for(let j=0;j<2;j++){
@@ -575,10 +589,160 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   b(5.85,1.05,z+.32,.082,.221,.044,dark)
  }
  face(6.926,2.811,1.38,2.29,.485,sign('КОМПЛЕКТАЦИЯ','#244550','#ffffff',5.9),-Math.PI/2)
+ for(const [x,z,w,d] of layout){shade(x,z,w,d);shade(x,z,w*1.19,d*1.36)}
  flush();root=stat
  for(let j=0;j<3;j++)for(let k=0;k<2;k++)carton(2.67+j*1.05,k*.61,5.36,.989,.604,.938)
- for(const [x,z,w,d] of layout){shade(x,z,w,d);shade(x,z,w*1.19,d*1.36)}
  flush()
+ if(extended){
+  root=wing
+  buildWing()
+  for(const [x,z,w,d] of hallLayout){shade(x,z,w,d);shade(x,z,w*1.19,d*1.36)}
+  flush()
+ }
+ function buildWing(){
+  const east=width+extension,mid=width+extension/2
+  endWall(east)
+  floor(mid,0,0,extension,12,slab)
+  for(let x=8;x<east;x+=2)b(x,.0001,0,.005,.001,12,0x41413f)
+  for(let z=-5;z<=5;z+=2)b(mid,.0001,z,extension,.001,.005,0x41413f)
+  b(mid,5.16,0,extension,.12,12,iron)
+  for(let x=width;x<east;x+=.32)b(x,5.07,0,.108,.075,12,0x73828b)
+  for(let z=-5.4;z<=5.4;z+=2.68){
+   for(const y of [4.23,4.98])b(mid,y,z,extension,.12,.19,dark)
+   for(let j=width;j<east;j++)b(j+.5,4.61,z,1.27,.086,.093,iron,j%2?.65:-.65)
+  }
+  for(const s of [-1,1]){
+   b(mid,2.6,s*6.06,extension,5.2,.12,wall)
+   for(const [y,h,p] of [[.85,1.7,teal],[1.75,.045,0x54818a],[.09,.18,dark]])b(mid,y,s*5.976,extension,h,.05,p)
+   for(let j=0;j<3;j++)cyl(mid,3.54+j*.16,s*5.58,.052,extension,j?iron:red,'x')
+   for(let x=9;x<east;x+=3){
+    b(x,2.55,s*5.87,.21,5.1,.23,iron);b(x,2.55,s*5.735,.31,5.1,.045,dark)
+    b(x,.39,s*5.72,.34,.78,.08,yellow)
+    for(let j=0;j<3;j++)b(x,.19+j*.21,s*5.673,.375,.104,.012,black,.47)
+    b(x,3.7,s*5.58,.052,.5,.136,steel)
+    shade(x,5.89*s,3.8,.51)
+    b(x-1.5,2.68,s*5.93,2.72,1.46,.08,glass)
+    for(let j=-2;j<=2;j++)b(x-1.5+j*.67,2.68,s*5.87,.055,1.51,.06,iron)
+    for(let j=-1;j<=1;j++)b(x-1.5,2.68+j*.71,s*5.87,2.72,.065,.09,iron)
+   }
+  }
+  for(const x of [8,12,14.6])for(const z of [-3.98,-1.3,1.38,4.06]){
+   for(const a of [-.87,.87])cyl(x+a,4.45,z,.012,1.16,black)
+   b(x,3.91,z,2.28,.116,.34,steel);b(x,3.844,z,2.18,.024,.295,glow)
+  }
+  // Continue the centre aisle. Reserve the opposite side for future panels.
+  b(11.78,.002,.22,8,.003,.069,yellow)
+  b(8.67,.002,1.84,14.65,.003,.069,yellow)
+  for(const [i,x] of [8.2,13.1].entries()){
+   for(const s of [-1,1]){
+    for(let j=0;j<7;j++)b(x-1.8+j*.6,.002,3.97+s*1.44,.39,.003,.05,0xddd5ab)
+    for(let j=0;j<5;j++)b(x+2.05*s,.002,2.77+j*.6,.05,.003,.36,0xddd5ab)
+   }
+   floor(x,.005,3.46,2.32,.31,sign('0'+(i+4)+'   /   РЕЗЕРВ','transparent','#e9deab',7),Math.PI)
+  }
+  // A full-depth table for the motor and its control panel.
+  const m=posts.motor
+  b(m.x,.914,m.z,2.62,.076,1.2,wood)
+  b(m.x,.253,m.z,2.56,.069,1.135,iron)
+  for(const x of [-1.22,1.22])for(const z of [-.51,.51])b(m.x+x,.451,m.z+z,.079,.902,.079,dark)
+  for(let j=-1;j<=1;j++)carton(m.x+j*.739,.288,m.z,.67,.38,.75)
+  for(const key of tables){
+   const {desk:x,benchZ:z,name,number,x:cx}=posts[key]
+   const left=key==='main'?-1.34:x-.84,right=key==='main'?2.01:cx+1.51
+   const ink=key==='motor'?'#ffb45a':key==='sopt'?'#77ebda':'#f8d256'
+   if(key!=='main'){
+    for(const u of [left,right])b(u,.002,-2.74,.063,.003,3.52,yellow)
+    for(const v of [-4.5,-.98])b((left+right)/2,.002,v,right-left+.06,.003,.065,yellow)
+    for(const u of [left+.43,right-.43])floor(u,.005,-.98,.88,.098,stripe)
+    // Suspended double-sided station signs
+    for(const u of [-.82,.82])cyl(cx+u,3.93,-3.53,.011,2.27,iron)
+    b(cx,2.94,-3.53,2.21,.42,.068,dark)
+    for(const s of [-1,1])face(cx,2.94,-3.53+s*.036,2.165,.39,sign(number+'    /    '+name,'#15333e',ink,5.2),s>0?0:Math.PI)
+   }else{
+    b(1.68,.002,-3.98,.68,.003,.065,yellow)
+    b(2.01,.002,-2.61,.063,.003,2.75,yellow)
+    floor(1.68,.005,-1.24,.68,.096,stripe)
+   }
+   floor(cx,.007,key==='main'?-1.04:-.75,1.38,.242,sign(name,'#273237','#ffcc58',5))
+   // Black rubber mat and parallel anti-slip ribs.
+   const mz=key==='main'?-1.78:-1.72,mw=key==='main'?1.12:2.14
+   b(cx,.008,mz,mw,.011,.98,black)
+   for(let i=0;i<30;i++)b(cx,.014,mz-.44+i*.03,mw-.066,.004,.01,0x354046)
+   // Tool bench with a perforated backboard, cable reels and a drawing clip.
+   const accent=key==='sopt'?0x218e91:key==='motor'?orange:blue
+   b(x,.897,z,benchWidth,.076,benchDepth,wood)
+   for(const s of [-1,1]){
+    for(const d of [-1,1])b(x+s*.655,.441,z+d*.302,.06,.882,.061,iron)
+    b(x+s*.655,1.497,z-.343,.055,1.18,.065,iron)
+   }
+   drawers(x-.33,z,.59,.68,.59,4,accent)
+   b(x+.32,.198,z,.64,.039,.636,iron)
+   for(let i=0;i<3;i++)spool(x+.107+i*.216,.324,z+.063,.103,[red,blue,black][i])
+   b(x,1.526,z-.353,1.337,1.07,.04,dark)
+   face(x,1.519,z-.33,1.27,1.044,peg)
+   b(x,2.075,z-.293,1.42,.106,.217,iron)
+   face(x,2.076,z-.183,1.38,.095,sign('ВЕРСТАК     /     '+name,'#162932',ink,12))
+   b(x,2.014,z-.283,1.24,.016,.125,glow)
+   for(const [i,tool] of (['cut','strip','press'] as const).entries()){
+    const u=x-.535+i*.155
+    equipment(tool,u,1.767,z-.262,.00159,-Math.PI/2,0)
+    for(const s of [-1,1])cyl(u+s*.029,1.701,z-.263,.008,.134,steel,'z')
+   }
+   for(let i=0;i<3;i++){
+    const u=x-.068+i*.063
+    cyl(u,1.745,z-.26,.009,.333,steel)
+    cyl(u,1.86,z-.26,.026,.137,i===0?yellow:red)
+    cyl(u,1.82,z-.26,.028,.021,dark)
+   }
+   b(x-.01,1.752,z-.284,.208,.023,.107,iron)
+   const print=new T.MeshStandardMaterial({map:paint(384,454,g=>{
+    g.fillStyle='#f1f0de';g.fillRect(0,0,384,454)
+    g.fillStyle='#254655';g.font='bold 36px Arial';g.fillText(name,32,59)
+    g.strokeStyle='#23465a';g.lineWidth=3;g.strokeRect(16,16,352,422)
+    g.strokeRect(35,88,314,276)
+    function node(x:number,y:number,t:string){
+     g.fillStyle='#f1f0de';g.fillRect(x-35,y-19,70,38);g.strokeRect(x-35,y-19,70,38)
+     g.fillStyle='#254655';g.font='bold 24px Consolas';g.textAlign='center';g.fillText(t,x,y+9,65)
+    }
+    if(key==='motor'){
+     g.fillRect(190,94,4,264)
+     for(const [i,t] of ['QF1','KM1','FR1','M1'].entries())node(192,128+i*64,t)
+    }else if(key==='main'){
+     g.fillRect(83,206,219,4);g.fillRect(190,92,4,116)
+     node(192,145,'QF1')
+     for(let i=0;i<3;i++){
+      const u=84+i*108
+      g.fillRect(u-2,206,4,148);node(u,245,'QF'+(i+2));node(u,318,'XT'+(i+1))
+     }
+    }else{
+     for(const [i,t] of ['QF1','QF2','GB'].entries()){
+      const u=84+i*108
+      g.fillRect(u-2,97,4,139);node(u,129,t);node(u,195,i<2?'KM'+(i+1):'QS')
+     }
+     g.fillRect(82,232,110,4);g.fillRect(137,232,4,92);node(138,276,'ЗПУ')
+     g.fillRect(298,233,4,91);g.fillRect(70,320,244,7)
+    }
+    g.textAlign='left';g.font='bold 25px Arial';g.fillText('B    /    СХЕМЫ',40,412)
+   })})
+   face(x+printClip.x,printClip.y,z+printClip.z,printClip.width,printClip.height,print)
+   b(x+.354,1.94,z-.295,.14,.032,.026,steel)
+   for(let i=0;i<4;i++){
+    const u=x-.45+i*.3
+    b(u,1.18,z-.22,.28,.147,.195,i===3?accent:blue)
+    b(u,1.255,z-.22,.255,.006,.166,iron)
+    face(u,1.185,z-.121,.219,.062,sign(['НШВИ','БИРКИ','ВИНТЫ','ЗАЖИМЫ'][i],'#e7ebdf','#193540',4))
+   }
+   b(x,1.091,z-.22,1.27,.034,.23,steel)
+   b(x,.942,z+.086,1.31,.012,.51,0x263b47)
+   face(x,.895,z+.382,1.14,.07,sign('КОМПЛЕКТ     /     '+name,'#23323b','#f3f2ed',13))
+  }
+ }
+ function useHall(on:boolean){
+  props.visible=!on;wing.visible=on
+  shelving.position.x=on?rackShift:0
+  chest.position.x=on?cartShift:0
+ }
+ useHall(extended)
  scene.background=new T.Color(0xb7d3dd)
  reflection(scene,.72)
  glass.color.setRGB(2.05,2.3,2.54)
@@ -586,12 +750,14 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
  scene.fog=new T.FogExp2(0x9eb7bf,.019)
  const sun=new T.DirectionalLight(0xffdaa0,4.75)
  sun.position.set(-10,4.08,4.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
- Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.1,far:29})
+ const span=extended?16:9
+ Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.1,far:36})
  sun.shadow.normalBias=.007;sun.shadow.bias=-.00013;sun.shadow.radius=3
  scene.add(sun)
  const over=new T.DirectionalLight(0xd5e9fc,1.28)
  over.position.set(2.8,10,3.2);over.castShadow=true;over.shadow.mapSize.set(1536,1536)
- Object.assign(over.shadow.camera,{left:-7.5,right:7.5,top:7.5,bottom:-7.5,near:.1,far:21})
+ const limit=extended?16:7.5
+ Object.assign(over.shadow.camera,{left:-limit,right:limit,top:limit,bottom:-limit,near:.1,far:28})
  over.shadow.normalBias=.008;over.shadow.bias=-.00016
  scene.add(over)
  function light(x:number,y:number,z:number,color:number,intensity:number,range:number){
@@ -605,6 +771,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   light(4.05,3.56,2,0xfff1d3,13,7)
  ]
  const side=light(-5.71,2.79,1.79,0xcdeaff,15,6)
+ if(extended)wing.add(light(9,3.48,-1.15,0xfff5df,15,8),light(13,3.45,2,0xdeeaff,10,6))
  function illuminate(mask:number){
   rows.forEach((lamp,i)=>{
    const on=mask&(1<<i)
@@ -614,7 +781,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01'){
   })
   side.intensity=mask&1?14:0
  }
- return {door,tower,illuminate,props,shift:(night:boolean)=>{
+ return {door,tower,illuminate,useHall,shift:(night:boolean)=>{
   sun.intensity=night?.075:4.75;sky.intensity=night?.12:.54;over.intensity=night?.66:1.28
   scene.environmentIntensity=night?.35:.72
   glass.color.setRGB(...(night?[.026,.085,.19]:[2.05,2.3,2.54]) as [number,number,number])

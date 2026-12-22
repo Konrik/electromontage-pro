@@ -11,7 +11,10 @@ import {clamp,step,reachable,bench,canBuild,stock} from './world'
 import {amount,catalog,kinds,score,total,physical,Kind} from './kit'
 import {Installed,Workbench,studio,centered,mountAtScale,Indicators,focusedPanel} from './models'
 import {Station} from './station'
-import {Bay,Destination,route,approach,isBay,bays} from './guide'
+import {Bay,Destination,route,approach,isBay,bays,isTable,tableOf,Table} from './guide'
+import {posts,Post,atTable,printClip,tables} from './hall'
+import {panelProject} from './project'
+import {openSheets,sheetActive} from './sheets'
 import {BayDesk} from './bayDesk'
 import {Leads} from './leads'
 import {solve} from './electric'
@@ -32,7 +35,7 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight,false)
 }
 resize();window.addEventListener('resize',resize)
-const session=new Session(),{door,tower,shift,illuminate,props}=workshop(scene,session.cabinet),drawRoom=optics(renderer,scene,camera)
+const session=new Session(),{door,tower,shift,illuminate,useHall}=workshop(scene,session.cabinet,session.extended),drawRoom=optics(renderer,scene,camera)
 const quality=el('quality') as HTMLSelectElement,night=el('night') as HTMLInputElement
 function settings(){
  fastMode=quality.value==='fast'
@@ -49,6 +52,13 @@ night.onchange=quality.onchange=settings;settings()
 if(session.personal)el('taskName').textContent='ЛИЧНАЯ · '+session.cabinet
 const cables=new Leads(scene)
 const fitted=new Installed(scene),rack=new Workbench(scene)
+const localTray=session.extended?new Workbench(scene):undefined
+if(localTray){
+ const tray=localTray.group
+ tray.scale.setScalar(.78)
+ tray.position.set(posts.main.desk+3.16*.78,.949-.938*.78,posts.main.benchZ+.106+3.058*.78)
+}
+const trayRay=new T.Ray(),trayInverse=new T.Matrix4()
 const plate=focusedPanel(session.cabinet),indicators=new Indicators(scene)
 scene.add(plate)
 for(const group of [cables.group,plate,fitted.group,indicators.group])mountAtScale(group)
@@ -62,7 +72,7 @@ const items=kinds.map(k=>{
 let stamp='',goal:Destination='bench'
 let trip:{to:Destination,path:{x:number,z:number}[],time:number}|undefined
 session.feedback=notify
-let yaw=0,pitch=-.106,paused=false,drag=false,pressed=false,sensitivity=.00225
+let yaw=session.extended?-.31:0,pitch=-.106,paused=false,drag=false,pressed=false,sensitivity=.00225
 let stuck=0
 let time=performance.now(),acc=0,phase=0,bob=0,nextStep=0
 let audio:AudioContext|undefined,sound=false
@@ -139,7 +149,7 @@ el('quick').onclick=()=>{
  else if(session.practice)location.hash=location.protocol==='file:'||fromRoom?'':'solo'
  else location.hash=session.personal?'wires':'wires-room'
 }
-const baysDesk=session.personal&&!session.practice?new BayDesk(scene,hand,props,{
+const baysDesk=session.extended?new BayDesk(scene,hand,useHall,{
  me:()=>session.me,go:travel,notify,
  stow:()=>session.send({kind:'hold',item:null}),
  stop(){
@@ -159,16 +169,20 @@ function openStation(mode:'bag'|'bench'|'build',item?:Kind){
 function travel(to:Destination){
  if(session.connecting)return
  if(trip){trip=undefined;return}
+ if(to==='bench'&&baysDesk?.destination==='bench'){
+  const id=baysDesk.selected
+  if(atTable(session.me,id))return baysDesk.show(id)
+ }
  if(isBay(to)&&baysDesk?.near()===to)return baysDesk.use(to)
  if(to==='cabinet')baysDesk?.clearGoal()
- const path=route(session.me,to,session.world.door)
+ const path=route(session.me,to,session.world.door,session.extended)
  if(!path.length)return notify('Проход закрыт. Отойди от двери')
  clear();trip={path,to,time:performance.now()}
 }
 el('travel').onclick=el('beacon').onclick=()=>travel(goal)
 el('bag').onclick=()=>openStation('bag')
 function inspect(){
- openStation(bench(session.me)?'bench':'bag',session.me.hand??'main')
+ openStation(bench(session.me,session.extended)?'bench':'bag',session.me.hand??'main')
 }
 el('inspectOpen').onclick=inspect
 el('use').onclick=()=>act()
@@ -178,7 +192,7 @@ el('held').onclick=()=>{
 }
 el('shut').onclick=()=>session.toggle()
 const down=new Set<string>(),taps=new Set<string>()
-let cursor:{x:number;y:number}|undefined,pressedBin:Kind|Bay|undefined
+let cursor:{x:number;y:number}|undefined,pressedBin:Kind|Bay|'sheet'|undefined
 let pointerTravel=0
 function clear(){down.clear();taps.clear();clearPointer();cursor=undefined}
 function menu(show:boolean){
@@ -213,12 +227,31 @@ const lobby=new Lobby(session,()=>{
 })
 function fallback(){el('mouse').textContent='Зажми ЛКМ для обзора'}
 const pointerRay=new T.Raycaster(),aim=new T.Vector2()
+const sheets=tables.map(k=>new T.Box3().setFromCenterAndSize(
+ new T.Vector3(posts[k].desk+printClip.x,printClip.y,posts[k].benchZ+printClip.z),
+ new T.Vector3(printClip.width,printClip.height,.012)))
 function atTray(point?:{x:number;y:number}){
- if(photo||trip||!bench(session.me)||!locked()&&!point)return
+ if(photo||trip||!locked()&&!point)return
+ const spot=nearby()
+ if(!spot||!isTable(spot)&&spot!=='bench')return
  aim.set(0,0)
  if(!locked()&&point)aim.set(point.x/innerWidth*2-1,1-point.y/innerHeight*2)
  camera.updateMatrixWorld()
  pointerRay.setFromCamera(aim,camera)
+ if(isTable(spot)){
+  const key=tableOf[spot],ray=pointerRay.ray
+  if(ray.intersectsBox(sheets[tables.indexOf(key)]))return 'sheet' as const
+  if(key!=='main'){
+   if(!baysDesk?.stocked(key))return
+   const post=posts[key],t=(.98-ray.origin.y)/ray.direction.y
+   if(t>0&&Math.abs(ray.origin.x+t*ray.direction.x-post.desk)<.66&&Math.abs(ray.origin.z+t*ray.direction.z-post.benchZ-.09)<.26)return key
+   return
+  }
+ }
+ if(localTray&&session.extended&&atTable(session.me,'main')){
+  localTray.group.updateMatrixWorld()
+  return localTray.pick(trayRay.copy(pointerRay.ray).applyMatrix4(trayInverse.copy(localTray.group.matrixWorld).invert()))
+ }
  return rack.pick(pointerRay.ray)??baysDesk?.pick(pointerRay.ray)
 }
 canvas.onpointermove=e=>{cursor={x:e.clientX,y:e.clientY}}
@@ -228,7 +261,8 @@ canvas.onpointerdown=e=>{
  if(paused||station.active||lobby.active||journal.active)return
  const k=atTray(e)
  if(e.button===2){
-  if(isBay(k))baysDesk?.show(k)
+  if(k==='sheet')drawings()
+  else if(isBay(k))baysDesk?.show(k)
   else if(k)openStation('bench',k)
   else if(session.me.hand)inspect()
   return
@@ -243,7 +277,8 @@ canvas.onpointerup=async e=>{
  if(!click||paused||station.active||journal.active||lobby.active)return
  if(k){
   if(atTray(e)!==k)return
-  if(isBay(k))baysDesk?.take(k)
+  if(k==='sheet')drawings()
+  else if(isBay(k))baysDesk?.take(k)
   else session.send({kind:'take',item:k})
   return
  }
@@ -256,7 +291,7 @@ canvas.onpointercancel=clearPointer
 document.addEventListener('pointerlockerror',fallback)
 document.addEventListener('pointerlockchange',()=>{
  clearPointer();el('mouse').textContent=locked()?'Обзор':'Клик для обзора'
- if(!locked()&&!paused&&!station.active&&!journal.active&&!lobby.active&&!baysDesk?.active)menu(true)
+ if(!locked()&&!paused&&!station.active&&!journal.active&&!lobby.active&&!baysDesk?.active&&!sheetActive())menu(true)
 })
 document.addEventListener('mousemove',e=>{
  if(paused||journal.active||lobby.active||station.active||trip||(!locked()&&!pressed))return
@@ -266,30 +301,59 @@ document.addEventListener('mousemove',e=>{
  yaw-=e.movementX*sensitivity;pitch=clamp(pitch-e.movementY*sensitivity,-1.48,1.48)
 })
 window.addEventListener('blur',clear)
-function nearby(){
+function nearby():Destination|undefined{
  const p=session.me
  const bay=baysDesk?.near()
+ if(session.extended){
+  const aim=p.x-Math.tan(p.yaw)*(p.z-posts.main.benchZ)
+  const table=(Object.keys(tableOf) as Table[]).filter(t=>atTable(p,tableOf[t]))
+   .sort((a,b)=>Math.abs(aim-posts[tableOf[a]].desk)-Math.abs(aim-posts[tableOf[b]].desk))[0]
+  const target=bay?bays[bay].x:reachable(p)?0:Infinity
+  if(table&&Math.abs(aim-posts[tableOf[table]].desk)<Math.abs(aim-target))return table
+ }
  if(bay)return bay
  if(bench(p)&&(!reachable(p)||p.x< -1.5))return 'bench'
  if(reachable(p))return 'cabinet'
 }
 function act(){
  trip=undefined
- const bay=baysDesk?.near()
- if(bay)return baysDesk!.use(bay)
- if(nearby()==='bench')openStation('bench')
+ const at=nearby()
+ if(isBay(at))return baysDesk!.use(at)
+ if(at==='motorTable'||at==='soptTable')return baysDesk!.show(at==='motorTable'?'motor':'sopt')
+ if(at==='bench'||at==='mainTable')openStation('bench')
  else if(canBuild(session.world,session.me))openStation('build')
  else if(reachable(session.me)){session.toggle();fx(395,.14,.18)}
  else notify('Подойди к верстаку или шкафу · G — к цели')
 }
+function drawings(){
+ if(paused||lobby.active||journal.active||baysDesk?.active||session.connecting)return
+ clear();trip=undefined
+ const projects=[panelProject(session.world,session.lighting)]
+ const at=nearby()
+ let key:Post='main'
+ if(session.extended&&baysDesk&&!station.active){
+  projects.push(baysDesk.project('motor'),baysDesk.project('sopt'))
+  if(isBay(at))key=at
+  else if(at&&isTable(at))key=tableOf[at]
+  else if(!at&&baysDesk.destination)key=baysDesk.selected
+ }
+ openSheets(projects,key,{go:projects.length===1?undefined:(id,desk)=>{
+  if(!session.extended)return
+  baysDesk?.clearGoal()
+  travel(desk?(id+'Table') as Table:id==='main'?'cabinet':id)
+ }})
+ if(locked())document.exitPointerLock()
+}
+el('sheetStation').onclick=el('sheetQuick').onclick=drawings
 window.addEventListener('keydown',e=>{
- if(lobby.active||baysDesk?.active)return
+ if(lobby.active||baysDesk?.active||sheetActive())return
  if(e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
  if(e.code==='Tab')e.preventDefault()
  if(journal.active){
   if(e.code==='Escape'||e.code==='KeyJ'){e.preventDefault();if(!e.repeat)journal.close()}
   return
  }
+ if(e.code==='KeyB'&&!e.repeat)return drawings()
  if(e.code==='KeyC'&&lobby.available&&!paused&&(!station.active||session.cloud)){
   e.preventDefault();if(!e.repeat)lobby.open();return
  }
@@ -356,7 +420,10 @@ let lastOrder=-1,lastReads=0,lastResult=0
 let handTime=0,lastHand:Kind|null=null
 const key=(name:string)=>+(down.has(name)||taps.has(name))
 function sync(dt:number){
- if(session.cloud)baysDesk?.disable()
+ if(session.cloud){
+  baysDesk?.disable()
+  if(localTray)localTray.group.visible=false
+ }
  const w=session.world,p=session.me,available=stock(w)
  const t=w.task
  if(t.id!==lastOrder){
@@ -376,6 +443,7 @@ function sync(dt:number){
  const next=JSON.stringify([w.rev,t.id,t.reads,t.result,p.bag,p.hand,available,w.parts,w.wires,w.power,session.switches])
  if(next!==stamp){
   const lamps=solve(w).lamps
+  if(session.extended)localTray?.set(available)
   if(session.lighting)illuminate(litMask(loadPaths(w,session.switches)))
   tower(w.power.trip!==-1?2:!w.power.feed?-1:lamps.every((v,i)=>v===i+1)?0:1)
   fitted.set(w.parts,false);fitted.switches(w.power);indicators.set(w.parts.length>0,lamps);rack.set(available);renderer.shadowMap.needsUpdate=needsDraw=true
@@ -410,21 +478,24 @@ function sync(dt:number){
  station.frame(dt,next)
  if(station.active)return
  const at=nearby(),can=canBuild(w,p),blocked=stuck>.32
- const bin=at==='bench'&&!paused&&!journal.active&&!lobby.active?atTray(cursor):undefined
- if(rack.focus(isBay(bin)?undefined:bin))needsDraw=true
+ const byTray=at==='bench'||!!at&&isTable(at)
+ const bin=byTray&&!paused&&!journal.active&&!lobby.active?atTray(cursor):undefined
+ const item=isBay(bin)||bin==='sheet'?undefined:bin
+ if(rack.focus(at==='bench'?item:undefined))needsDraw=true
+ if(localTray?.focus(at==='mainTable'?item:undefined))needsDraw=true
  const pointer=bin?'pointer':'crosshair'
  if(canvas.style.cursor!==pointer)canvas.style.cursor=pointer
- el('target').classList.toggle('byBench',at==='bench')
- const hint=isBay(bin)?bays[bin].name+' · ЛКМ — взять ящик · ПКМ — состав':bin?catalog[bin].name+' · '+(available[bin]?'ЛКМ — взять ('+available[bin]+')':'нет на столе')+' · ПКМ — осмотр':'Наведи на секцию · ЛКМ — взять · ПКМ — осмотр'
- if(at==='bench'&&el('trayHint').textContent!==hint)el('trayHint').textContent=hint
+ el('target').classList.toggle('byBench',byTray)
+ const hint=bin==='sheet'?'ЛКМ — открыть схемы':isBay(bin)?bays[bin].name+' · ЛКМ — взять ящик · ПКМ — состав':bin?catalog[bin].name+' · '+(available[bin]?'ЛКМ — взять ('+available[bin]+')':'нет на столе')+' · ПКМ — осмотр':at==='bench'?'Наведи на секцию · ЛКМ — взять · ПКМ — осмотр':'Наведи на детали или лист · B — схемы'
+ if(byTray&&el('trayHint').textContent!==hint)el('trayHint').textContent=hint
  el('target').hidden=!at||!!trip
  el('shut').hidden=at!=='cabinet'||!can
- const action=at&&isBay(at)?baysDesk!.action(at):at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
+ const action=at&&isTable(at)?'Верстак · '+posts[tableOf[at]].name:isBay(at)?baysDesk!.action(at):at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
  if(el('action').textContent!==action)el('action').textContent=action
- const name=trip?'Остановиться':isBay(goal)?(goal===at?'Монтировать ':'Подойти к ')+bays[goal].name:goal==='bench'?'Забрать детали':score(w.parts)===total?(connected(w)===jobs.length?'Осмотреть сборку':'К проводке'):can?'Перейти к монтажу':'Подойти к '+session.cabinet
+ const name=trip?'Остановиться':isBay(goal)?(goal===at?'Монтировать ':'Подойти к ')+bays[goal].name:goal==='bench'?(baysDesk?.destination==='bench'?'Забрать комплект':'Забрать детали'):score(w.parts)===total?(connected(w)===jobs.length?'Осмотреть сборку':'К проводке'):can?'Перейти к монтажу':'Подойти к '+session.cabinet
  if(el('goal').textContent!==name)el('goal').textContent=name
  const marker=el('beacon')
- const pos=isBay(goal)?new T.Vector3(bays[goal].x-.35,bays[goal].height,bays[goal].z):goal==='bench'?new T.Vector3(-3.16,1.34,-3.04):new T.Vector3(.26,1.42,-2.31)
+ const pos=isBay(goal)?new T.Vector3(bays[goal].x,bays[goal].height,bays[goal].z+.35):goal==='bench'?new T.Vector3(-3.16,1.34,-3.04):new T.Vector3(.26,1.42,-2.31)
  camera.updateMatrixWorld();pos.project(camera)
  marker.hidden=!!trip||goal===at||pos.z>=1||Math.abs(pos.x)>.95||Math.abs(pos.y)>.9||!help.checked
  if(!marker.hidden){marker.style.left=50*(1+pos.x)+'%';marker.style.top=50*(1-pos.y)+'%'}
@@ -460,6 +531,11 @@ function frame(now:number){
    else if(!trip.path.length){
     const to=trip.to;trip=undefined
     if(to==='bench'&&bench(p)&&!baysDesk?.arrive())openStation('bench')
+    if(isTable(to)&&atTable(p,tableOf[to])){
+     const key=tableOf[to]
+     if(key==='main')openStation('bench')
+     else baysDesk?.arrive(key)
+    }
     if(isBay(to))notify(bays[to].name+' · E — начать монтаж')
     if(to==='cabinet'&&reachable(p)){
      if(!session.world.open)session.toggle()
