@@ -1,0 +1,69 @@
+#relayRoom .relayCard [data-op=variant]{border-color:var(--tint);color:var(--tint)}
+#she{--mint:#66e6d0;--rim:#344b5b;--soft:#aec2ce;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;padding:0;background:#0d1923;color:#edf3f7;font-size:14px}
+#she[open]{display:flex;flex-direction:column}
+#she button,#she input,#she select{font:600 13px 'Segoe UI',sans-serif;background:#192c39;color:#d7e8f0;border:1px solid var(--rim);border-radius:6px;height:35px;min-width:32px;padding:0 11px}
+#she select,#she input{background:#0a1620;max-width:100%}
+#she button:hover,#she button[aria-pressed=true]{border-color:var(--mint);background:#1d4347;color:white}
+#she .sheMain{background:var(--mint);color:#092e30;border-color:transparent}
+#she [hidden]{display:none}
+.sheTop,.sheModes,.sheRow,.sheEnd,.sheLinks,.sheNav{display:flex;align-items:center;gap:7px}
+.sheTop{border-bottom:1px solid var(--rim);padding:11px 20px;gap:3vw;background:#142433}
+.sheTop>div:first-child b{font-size:21px}
+.sheTop small,.sheSide small{color:var(--mint);margin:0 0 3px;font-size:10px}
+.sheScore{margin-left:auto;text-align:right;font:16px Consolas}
+.sheScore small{margin:3px 0 0;color:var(--soft)}
+.sheBody{display:grid;grid-template-columns:clamp(265px,23vw,355px) 1fr;min-height:0;flex:1}
+.sheSide,.sheArea{display:flex;flex-direction:column;min-width:0;min-height:0}
+.sheSide{border-right:1px solid var(--rim)}
+.sheHead{padding:16px 13px 12px;border-bottom:1px solid var(--rim)}
+.sheHead>select,.sheHead>input{width:100%;margin-top:7px}
+.sheLinks{justify-content:space-between;font-size:13px;color:var(--soft);margin:10px 0 5px}
+.sheLinks a{color:#9fd9ff;text-decoration:none}
+.sheLinks a:hover{text-decoration:underline}
+.sheList,.sheTask{overflow:auto;scrollbar-width:thin;scrollbar-color:#466073 transparent}
+.sheList{flex:1;padding:6px 9px}
+#she .sheList button{display:grid;grid-template-columns:auto 1fr auto;text-align:left;gap:10px;width:100%;background:transparent;border:1px solid transparent;border-bottom-color:#223641;height:auto;padding:10px 7px;min-height:42px}
+#she .sheList button:hover,#she .sheList button[aria-pressed=true]{background:#1b3640;border-color:#438880}
+.sheList button b{font:600 14px Consolas;color:var(--mint)}
+.sheList button span{font-weight:400;color:#d8e1e8;overflow-wrap:anywhere}
+.sheList button i{font:13px Consolas;color:var(--mint)}
+.sheTask{border-top:1px solid var(--rim);padding:13px 21px 17px;min-height:137px;max-height:40vh;background:#132432}
+.sheTask p{margin:8px 0 12px;color:var(--soft);line-height:1.45}
+.sheTask h3{font-size:17px;margin:0 10px 0 0}
+.sheRow{flex-wrap:wrap;color:#d6e6ef;gap:6px 10px}
+.sheRow+.sheRow{margin-top:9px}
+.sheRow span{font-size:13px}
+.sheRow small{color:#efbf68}
+.sheRow span i{display:inline-block;vertical-align:middle;width:13px;height:13px;border-radius:50%;margin:0 3px}
+.sheEnd{gap:3px;margin-right:8px}
+#she .sheEnd button:first-child{font:600 14px Consolas;color:#ffca75}
+#she .sheMark{width:96px}
+.sheStage{position:relative;isolation:isolate;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 45% 38%,#617785 0%,#344a59 60%,#1c303f 100%)}
+#she canvas{width:100%;height:100%;cursor:grab}
+#she canvas:active{cursor:grabbing}
+.sheMarks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#she .sheMarks button{border-radius:50%;position:absolute;transform:translate(-50%,-50%);border:2px solid white;width:32px;height:32px;font-size:16px;background:#162637e6;box-shadow:0 1px 8px #0009;padding:0}
+#she .sheMarks button.now{background:#ffbf62;border-color:#fff3cf;color:#182b35}
+.sheMarks i{position:absolute;left:13px;width:2px;height:15px;background:#ffbf62}
+.sheNav,.sheLegend{position:absolute;left:14px}
+.sheNav{top:12px;gap:4px}
+#she .sheNav button{background:#101f2fd9;height:31px;font-size:12px}
+.sheLegend{bottom:10px;color:#d5e4ed;background:#0d1c29b8;border-radius:4px;padding:5px 9px;font-size:12px;pointer-events:none}
+@media(max-width:920px){
+ .sheTop{gap:8px;padding:7px 10px;flex-wrap:wrap}
+ .sheTop small,.sheLegend{display:none}
+ .sheTop>div:first-child b{font-size:16px}
+ .sheBody{grid-template-columns:228px 1fr}
+ .sheTask{padding:9px}
+ #she button{padding:0 7px}
+ .sheNav{left:4px;top:5px;flex-wrap:wrap}
+}
+@media(max-width:650px){
+ .sheBody{grid-template-columns:1fr;grid-template-rows:140px 1fr}
+ .sheSide{display:grid;grid-template-columns:42% 58%}
+ .sheHead{padding:5px}
+ .sheModes{order:3;width:100%}
+ .sheLinks span,.sheHead small{display:none}
+ .sheTask{min-height:100px;max-height:33vh}
+ #she button,#she input,#she select{height:30px;font-size:12px}
+}

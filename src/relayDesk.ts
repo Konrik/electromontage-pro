@@ -9,6 +9,8 @@ import {relayPosts,relayName,nearRelay,postById,RelayTarget,RelayPost,sections} 
 import {sourceLinks,sourceNote} from './relayRefs'
 import {relayWorkshop} from './relayMount'
 import {relayKits,groupCheck,readRelay,report,storeKey} from './relayKit'
+import {readShe,sheName,sheKey,status as sheStatus,parts,wires} from './sheKit'
+import {openShe} from './sheDesk'
 
 type Controls={
  me:()=>Player;stop:()=>void;travel:(t:RelayTarget)=>void
@@ -22,12 +24,19 @@ export class RelayDesk{
  private dialog=document.createElement('dialog')
  private quick=document.createElement('button')
  private editing=false
+ private detailed=false
+ private she=readShe()
+ name(p:RelayPost){return p.id==='t'&&this.detailed?p.section.code+p.number+' · '+sheName:relayName(p)}
  private enabled=true
  destination?:RelayTarget
  held?:RelayPost
  get active(){return this.editing||this.dialog.open}
  get progress(){
   const p=this.destination?.post??this.selected
+  if(p.id==='t'&&this.detailed){
+   const {count,total}=sheStatus(this.she)
+   return {value:count,total}
+  }
   return report(p,this.builds[p.id])
  }
  constructor(scene:T.Scene,hand:T.Scene,private ctl:Controls){
@@ -54,12 +63,14 @@ export class RelayDesk{
    if(!d)return
    if(d.post)return this.show(postById(d.post))
    const p=this.selected
+   if(d.op==='variant'){this.detailed=!this.detailed;this.paint();this.ctl.redraw();return}
    if(d.op==='back'){this.clear();this.dialog.close();this.ctl.back();return}
    if(d.op==='draw')return this.drawings(p)
    if(d.op==='close')return this.dialog.close()
    if(d.op==='desk'||d.op==='panel')this.go(p,d.op==='desk')
   }
   window.addEventListener('storage',e=>{
+   if(e.key===sheKey&&!this.editing){this.she=readShe();if(this.dialog.open)this.paint();this.ctl.redraw();return}
    const p=relayPosts.find(r=>e.key===storeKey(r))
    if(!this.enabled||!p||this.editing&&this.selected===p)return
    this.builds[p.id]=readRelay(p)
@@ -98,6 +109,7 @@ export class RelayDesk{
  }
  drawings(p=this.selected){
   if(!this.enabled)return
+  if(p.id==='t'&&this.detailed)return this.show(p)
   this.dialog.close()
   openSheets([bayProject(p,relayKits[p.id],this.builds[p.id])],'relay',{
    go:(_,desk)=>this.go(p,desk),directory:()=>this.show(p)
@@ -110,6 +122,8 @@ export class RelayDesk{
   const links=groupCheck(p,q=>this.builds[q.id])
   const row=relayPosts.filter(q=>q.section===s)
   const root=this.dialog
+  const detailed=p.id==='t'&&this.detailed,name=detailed?sheName:p.name
+  const she=sheStatus(this.she)
   root.style.setProperty('--tint',s.ink)
   root.innerHTML=`
   <div class="relayTitle"><div><small>ЛИЧНАЯ МАСТЕРСКАЯ　 /　 ВОСТОЧНОЕ КРЫЛО</small>
@@ -132,13 +146,17 @@ export class RelayDesk{
   </div>
   <div class="relayCard">
    <small>${desk?'У ВЕРСТАКА':at?'У ШКАФА':'ПОСТ'}　 /　 ${s.code}${p.number}</small>
-   <h2>${p.name}</h2><strong>${p.title}</strong>
+   <h2>${name}</h2><strong>${p.title}</strong>
+   ${p.id==='t'?`<button data-op="variant" aria-pressed="${detailed}">${detailed?'← Вернуться к ШТ-МТ':'ШЭ2607 150 · Ручной монтаж по 19 листам →'}</button>`:''}
+   ${detailed?`<p>Детали · ${parts.length}　 Провода · ${wires.length}<br>Личная сборка · ${she.count} / ${she.total}</p>
+   <div class="relayTest">Три комплекта, сигнализация, связь и ряды зажимов. Расширенное учебное исполнение с опциями ОВ, ЛЗШ, КУ и PQ1.</div>
+   ${sourceLinks(p.id)}<p>Компоновка и трассы условны. Для реального монтажа нужна рабочая документация.</p>`:`
    <p>Детали · ${kit.fixtures.length}　 Провода · ${kit.leads.length}<br>${issued?'Комплект выдан.':'Выдача на верстаке '+s.code+'.'}${!issued&&this.held?' При получении ящик '+relayName(this.held)+' вернётся на свой верстак.':''}</p>
    <div class="relayTest"><small>ИСПЫТАНИЕ　 /　 ${p.device}</small>${p.event} → ${p.result}</div>
    ${sourceLinks(p.id)}
    <p>${sourceNote(p.id)}</p>
-   <button data-op="draw">Схемы и соединения</button>
-   <button class="relayGo" data-op="${issued?'panel':'desk'}">${issued?at?'Начать монтаж':'К шкафу '+p.name:desk?'Взять комплект '+p.name:'К верстаку '+s.code} →</button>
+   <button data-op="draw">Схемы и соединения</button>`}
+   <button class="relayGo" data-op="${issued?'panel':'desk'}">${issued?at?'Начать монтаж':'К шкафу '+name:desk?'Взять комплект '+name:'К верстаку '+s.code} →</button>
   </div></div>`
  }
  private go(p:RelayPost,desk:boolean){
@@ -158,12 +176,12 @@ export class RelayDesk{
    this.ctl.stow()
   }
   this.destination={post:p,desk:false}
-  this.ctl.notify(relayName(p)+' · Комплект выдан · G — к шкафу')
+  this.ctl.notify(this.name(p)+' · Комплект выдан · G — к шкафу')
  }
  arrive(t:RelayTarget){
   if(!this.at(t))return
   if(t.desk)this.show(t.post)
-  else this.ctl.notify(relayName(t.post)+' · E — монтаж')
+  else this.ctl.notify(this.name(t.post)+' · E — монтаж')
  }
  use(t:RelayTarget){
   if(!this.at(t))return
@@ -173,6 +191,9 @@ export class RelayDesk{
   if(this.held===p)this.held=undefined
   this.editing=true
   this.ctl.stop()
+  if(this.detailed&&p.id==='t')return openShe(this.she,()=>{
+   this.editing=false;this.ctl.redraw()
+  })
   openMount(relayWorkshop(p),{build:this.builds[p.id],leave:b=>{
    this.builds[p.id]=b;this.editing=false
    this.ctl.redraw()
