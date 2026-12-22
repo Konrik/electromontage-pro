@@ -573,7 +573,7 @@ console.log('PASS stock, ownership, two fasteners, collision, wrong row, complet
 const workshopCode=await build({stdin:{contents:"export * from './src/bayKits';export * from './src/guide';export * from './src/hall';export {hallLayout} from './src/world'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
 const {atBay,isBay,BayKits,bays,tableOf,isTable,atTable,hallLayout}=await import('data:text/javascript;base64,'+Buffer.from(workshopCode.outputFiles[0].contents).toString('base64'))
 assert(blocked(8,0,0)&&!blocked(8,0,0,true))
-assert(blocked(16,0,0,true))
+assert(!blocked(16,0,0,true)&&blocked(37,0,0,true))
 for(const [x,z] of hallLayout)assert(blocked(x,z,0,true))
 for(const extended of [true,false]){
 for(const angle of [0,2.06]){
@@ -676,6 +676,7 @@ for(const id of ['motor','sopt']){
  console.log('PASS panel drawings, 67 manual runs, project vs actual, destination, gauge, tag, colour and termination checks')
 }
 console.log('PASS personal cabinet kits: collection, carrying, matching bay, return and routes')
+await import('./scripts/relay.test.mjs')
 {
  const w=createWorld(),p=join(w,'1')
  p.z=-1.2;w.open=true;w.door=2.06

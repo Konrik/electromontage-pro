@@ -1,5 +1,5 @@
 // Floor plan in metres. Network rooms retain their original collision map.
-export const extension=9
+export const extension=30
 export const rackShift=10.4,cartShift=11.3
 export const benchWidth=1.44,benchDepth=.76
 export const printClip={x:.354,y:1.704,z:-.305,width:.39,height:.47}

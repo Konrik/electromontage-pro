@@ -4,6 +4,7 @@ import {Wire,WireOp,editCircuit,touches,drivers} from './wiring'
 import {Power,cold,SwitchAction,operate} from './electric'
 import {Ticket,ticket,Service,change,orders} from './orders'
 import {extension,posts,tableBlocks,cartShift,rackShift,atTable} from './hall'
+import {relayBlocks} from './relayPlan'
 export const protocol=10, step=1/60, depth=6, width=7, hinge=-.35, front=-2.35
 export const layout=[
  [0,-2.565,.7,.43],[-3.38,-3.22,3.55,.91],[3.57,-3.82,3.38,1.03],
@@ -14,7 +15,7 @@ export const hallLayout=[
  layout[0],layout[1],[layout[2][0]+rackShift,...layout[2].slice(1)],
  [layout[3][0]+cartShift,...layout[3].slice(1)],layout[4],layout[6],layout[7],layout[9],
  [posts.motor.x,posts.motor.z,2.62,1.2],[posts.sopt.x,posts.sopt.z,1.91,.97],
- ...tableBlocks
+ ...tableBlocks,...relayBlocks
 ]
 export type Player={x:number,z:number,yaw:number,pitch:number,seq:number,bag:Bag,hand:Kind|null}
 export type World={task:Ticket,best:number[],power:Power,players:Record<string,Player>,door:number,open:boolean,revision:number,parts:Part[],wires:Wire[],rev:number}

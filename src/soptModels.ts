@@ -197,8 +197,14 @@ export function dcAssembly(scene:T.Object3D,manual:boolean){
  return {pieces,doors,targets,sync(s:Sopt){const n=supply(s);signals.forEach(f=>f(s,n))}}
 }
 export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void,manual=false){
- const {renderer,scene,camera}=panelScene(canvas)
- const {pieces,doors,targets,sync}=dcAssembly(scene,manual)
+ const panel=panelScene(canvas)
+ const {sync,...model}=dcAssembly(panel.scene,manual)
+ const view=panelView(canvas,panel,model,choose,manual)
+ return {...view,sync(s:Sopt){sync(s);view.invalidate()}}
+}
+export function panelView(canvas:HTMLCanvasElement,{renderer,scene,camera}:ReturnType<typeof panelScene>,
+ {pieces,doors,targets}:Pick<ReturnType<typeof dcAssembly>,'pieces'|'doors'|'targets'>,
+ choose:(index:number)=>void,manual=true){
  let yaw=.13,pitch=.085,zoom=1,open=true,turn=1.96,pan=0,sidePan=0,dirty=true
  const ray=new T.Raycaster()
  function point(e:PointerEvent){
@@ -262,7 +268,6 @@ export function cabinetView(canvas:HTMLCanvasElement,choose:(index:number)=>void
   },
   showDoors(value:boolean){open=value},
   reset(){yaw=.13;pitch=.085;pan=0;sidePan=0;zoom=1;dirty=true},
-  sync(s:Sopt){sync(s);dirty=true},
   render(dt:number){
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(!w||!h)return
