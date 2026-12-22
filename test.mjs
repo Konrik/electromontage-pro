@@ -677,6 +677,7 @@ for(const id of ['motor','sopt']){
 }
 console.log('PASS personal cabinet kits: collection, carrying, matching bay, return and routes')
 await import('./scripts/relay.test.mjs')
+await import('./scripts/she.test.mjs')
 {
  const w=createWorld(),p=join(w,'1')
  p.z=-1.2;w.open=true;w.door=2.06

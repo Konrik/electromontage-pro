@@ -17,7 +17,6 @@ import {panelProject} from './project'
 import {openSheets,sheetActive} from './sheets'
 import {BayDesk} from './bayDesk'
 import {RelayDesk} from './relayDesk'
-import {relayName} from './relayPlan'
 import {Leads} from './leads'
 import {solve} from './electric'
 import {Tool,connected,jobs} from './wiring'
@@ -483,7 +482,7 @@ function sync(dt:number){
   el('taskBar').style.width=progress*100/limit+'%'
   el('held').hidden=!p.hand&&!baysDesk?.hand&&!relay?.held
   if(baysDesk?.hand)el('held').textContent='Ящик '+bays[baysDesk.hand].name+' · Комплект'
-  if(relay?.held)el('held').textContent='Ящик '+relayName(relay.held)+' · Комплект'
+  if(relay?.held)el('held').textContent='Ящик '+relay.name(relay.held)+' · Комплект'
   if(p.hand)el('held').textContent=catalog[p.hand].name+' · ПКМ — осмотр · 0 — убрать'
   if(p.hand!==lastHand){
    lastHand=p.hand;handTime=0
@@ -493,7 +492,7 @@ function sync(dt:number){
   if(relay?.destination||baysDesk?.destination){
    goal=relay?.destination??baysDesk!.destination!
    const {value,total}=relay?.destination?relay.progress:baysDesk!.progress
-   el('taskName').textContent=typeof goal==='object'?relayName(goal.post):'СБОРКА · '+bays[baysDesk!.selected].name
+   el('taskName').textContent=typeof goal==='object'?relay!.name(goal.post):'СБОРКА · '+bays[baysDesk!.selected].name
    el('taskCount').textContent=value+' / '+total
    el('taskBar').style.width=value*100/total+'%'
   }
@@ -516,7 +515,7 @@ function sync(dt:number){
  if(byTray&&el('trayHint').textContent!==trayHint)el('trayHint').textContent=trayHint
  el('target').hidden=!at||!!trip
  el('shut').hidden=at!=='cabinet'||!can
- const action=typeof at==='object'?(at.desk?'Верстак · Группа '+at.post.section.code:relayName(at.post)):
+ const action=typeof at==='object'?(at.desk?'Верстак · Группа '+at.post.section.code:relay!.name(at.post)):
   at&&isTable(at)?'Верстак · '+posts[tableOf[at]].name:isBay(at)?baysDesk!.action(at):at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
  if(el('action').textContent!==action)el('action').textContent=action
  const here=typeof goal==='object'?relay?.at(goal):goal===at
