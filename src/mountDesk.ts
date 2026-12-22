@@ -3,6 +3,7 @@ import {Loom,MountView} from './panelLoom'
 import {Tool} from './wiring'
 import {bayProject} from './project'
 import {openSheets,sheetActive} from './sheets'
+import type {RelayPost} from './relayPlan'
 
 type Camera=[string,number,number,number]
 type Context={
@@ -12,6 +13,7 @@ type Context={
  text:(id:string,value:string)=>void;build:()=>Build;testing:()=>boolean;results:()=>number;tell:(msg:string)=>void
 }
 export type Workshop={
+ relay?:RelayPost
  groups?:{name:string;first:number}[];branch?:(id:number)=>string
  name:string;hash:string;storage:string;kit:Kit;cameras:[Camera,Camera,Camera];controls:string
  create:(context:Context)=>{view:MountView;locked:()=>string;prepare:()=>void;tick:(loom:Loom,flow:boolean,dt:number)=>void}
@@ -453,8 +455,8 @@ export function openMount(config:Workshop,visit?:{build:Build;leave:(build:Build
  }
  function drawings(){
   if(loom.busy)return tell('Дождись завершения операции')
-  const key=hash==='motor'?'motor':'sopt'
-  openSheets([bayProject(key,kit,m)],key,{wire:tab===1?draft.id:undefined,
+  const project=bayProject(config.relay??(hash==='motor'?'motor':'sopt'),kit,m)
+  openSheets([project],project.key,{wire:tab===1?draft.id:undefined,
    locate:tab===2||start!==-1||staged?undefined:inspect})
  }
  el('sheetMount').onclick=drawings

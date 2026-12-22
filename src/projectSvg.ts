@@ -1,6 +1,8 @@
 import type {Project,DrawingPart,Run} from './project'
 import {feeders} from './sopt'
 import {zones} from './flow'
+import {branchNames,relayKits} from './relayKit'
+import {RelayPost,postById,relayName} from './relayPlan'
 
 const text=(x:number,y:number,t:string,size=16,anchor='middle')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}">${t}</text>`
 const rect=(x:number,y:number,w:number,h:number,tone='paper')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" class="${tone}"/>`
@@ -13,7 +15,15 @@ function device(p:Project,f:DrawingPart,selected:boolean){
  let [x,y]=f.at
  const rail=id.startsWith('DR'),duct=id.startsWith('КК'),bus=id.startsWith('Ш'),screw=id.startsWith('Винт')
  let shape=''
- if(rail){
+ if(p.relay){
+  const f=relayKits[p.relay.id].fixtures.find(f=>f.id===id)!
+  const w=f.width!*670,h=f.height!*207
+  if(rail)shape=rect(-w/2,-h/2,w,h,'metal')+text(-w/2-14,4,id,11)
+  else if(duct)shape=id==='КК1'?rect(-14,-190,28,380,'metal')+rect(593,-190,28,380,'metal')+text(0,206,id,13):
+   [.91,.202,-.137,-.56].map(d=>rect(-284,(.202-d)*207-6,568,12,'metal')).join('')+text(0,4,id,12)
+  else shape=rect(-w/2,-h/2,w,h)+text(0,5,id==='A1'?id+'   /   '+p.relay.device:id,15)+
+   p.wires.flatMap(q=>q.units.map((u,i)=>u===id?q.path[i?q.path.length-1:0]:undefined)).map(at=>at?dot(at[0]-x,at[1]-y,3):'').join('')
+ }else if(rail){
   const half=main?326:dc?141:121
   shape=rect(-half,-9,half*2,18,'metal')+line(`M-${half} -5h${half*2}M-${half} 5h${half*2}`,'thin')+text(0,-39,id,14)
   if(main)shape=rect(-half,-9,half*2,18,'metal')+text(-half+16,-18,id,14)
@@ -47,9 +57,9 @@ function device(p:Project,f:DrawingPart,selected:boolean){
 }
 export function mounting(p:Project,wire?:Run,part?:string,actual=false){
  const main=p.key==='main',dc=p.key==='sopt'
- const border=main?rect(41,42,758,417,'rim'):dc?rect(48,40,365,431,'rim')+rect(427,40,365,431,'rim'):
+ const border=p.relay?rect(63,40,714,430,'rim'):main?rect(41,42,758,417,'rim'):dc?rect(48,40,365,431,'rim')+rect(427,40,365,431,'rim'):
   rect(56,40,335,430,'rim')+rect(449,91,331,204,'rim')+dot(615,393,62)+text(615,398,'M1   3 ~',21)
- const labels=main?text(420,27,'ПАНЕЛЬ    /    ВИД СПЕРЕДИ',15):dc?text(230,26,'01    ВВОД И АБ')+text(610,26,'02    РАСПРЕДЕЛЕНИЕ'):
+ const labels=p.relay?text(420,26,p.name+'   /   '+p.relay.title):main?text(420,27,'ПАНЕЛЬ    /    ВИД СПЕРЕДИ',15):dc?text(230,26,'01    ВВОД И АБ')+text(610,26,'02    РАСПРЕДЕЛЕНИЕ'):
   text(224,27,'УПРАВЛЕНИЕ ПРИВОДОМ',15)+text(613,76,'КНОПОЧНЫЙ ПОСТ',15)
  const fitted=actual?wire?.fitted:undefined,path=fitted?.path??wire?.path
  const units=fitted&&wire?[wire.units[0],fitted.unit]:wire?.units
@@ -98,5 +108,32 @@ function supply(){
    text(0,137,'XT'+(i<3?1:2)+'   '+(3+i%3*7)+' / '+(5+i%3*7),14)+text(0,169,t,14))).join('')
 }
 export function singleLine(p:Project){
+ if(p.relay)return relayLine(p.relay)
  return p.key==='motor'?drive():p.key==='sopt'?supply():phaseBoard(!!p.lighting)
+}
+
+function relayLine(p:RelayPost){
+ const block=(x:number,y:number,w:number,t:string)=>rect(x-w/2,y-20,w,40)+text(x,y+5,t,15)
+ const links=p.section.links.filter(([a,b])=>a===p.id||b===p.id)
+ return text(420,32,p.section.code+'   /   '+p.section.title+'    •    '+p.title,18)+
+  block(115,91,164,'XP   /   + −')+pole(293,91,'QF1')+line('M197 91H234V66H293M293 116V146H438V169')+
+  block(110,189,185,p.input)+block(285,189,121,relayKits[p.id].banks.map(b=>b.id).join(' / '))+
+  block(438,189,143,'A1 · '+p.device)+block(598,189,93,'K1')+block(728,189,95,'HL1')+
+  line('M203 189H224M346 189H367M510 189H551M645 189H681')+
+  text(420,254,p.event+'   →   '+p.result)+line('M50 281H790','dash')+
+  text(420,311,links.length?'СВЯЗИ УЧЕБНОЙ ГРУППЫ':'САМОСТОЯТЕЛЬНОЕ УПРАЖНЕНИЕ',14)+
+  links.map(([a,b,label],i)=>group(420,345+i*53,text(0,0,relayName(postById(a))+'  →  '+relayName(postById(b)))+text(0,20,label,13))).join('')
+}
+
+// The secondary circuit sheet and the 3D terminals share the very same pairs.
+export function secondary(p:Project,active:number){
+ const {leads}=relayKits[p.relay!.id]
+ return text(420,27,p.name+'   /   ВТОРИЧНЫЕ ЦЕПИ СТЕНДА',17)+
+  p.wires.map((w,i)=>{
+   const x=14+412*Math.floor(i/17),y=55+(i%17)*25
+   return `<g class="unit ${i===active?'chosen':''}" data-wire="${i}" transform="translate(${x} ${y})">`+
+    rect(0,-12,402,24,i===active?'metal':'paper')+text(7,5,w.label,13,'start')+
+    text(140,5,w.from,13,'end')+line('M150 0H225')+dot(150,0,3)+dot(225,0,3)+
+    text(235,5,w.to,13,'start')+text(395,5,branchNames[leads[i].branch],12,'end')+'</g>'
+  }).join('')
 }

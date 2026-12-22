@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {toolModel} from './tools'
+import {buildRelayHall} from './relayHall'
 import {layout,hallLayout,front,hinge,width} from './world'
 import {extension,rackShift,cartShift,benchWidth,benchDepth,posts,tables,printClip} from './hall'
 const dark=0x202c34,iron=0x43525c,black=0x10181f,steel=0x98a6ac,white=0xe1e6e5,
@@ -626,10 +627,13 @@ export function workshop(scene:T.Scene,panelName='ЩР-01',extended=false){
     for(let j=-1;j<=1;j++)b(x-1.5,2.68+j*.71,s*5.87,2.72,.065,.09,iron)
    }
   }
-  for(const x of [8,12,14.6])for(const z of [-3.98,-1.3,1.38,4.06]){
+  for(const x of [8,12,14.6,18,22,26,30,34.5])for(const z of [-3.98,-1.3,1.38,4.06]){
    for(const a of [-.87,.87])cyl(x+a,4.45,z,.012,1.16,black)
    b(x,3.91,z,2.28,.116,.34,steel);b(x,3.844,z,2.18,.024,.295,glow)
   }
+  flush()
+  buildRelayHall({b,cyl,face,floor,sign,paint,stripe,glow})
+  flush()
   // Continue the centre aisle. Reserve the opposite side for future panels.
   b(11.78,.002,.22,8,.003,.069,yellow)
   b(8.67,.002,1.84,14.65,.003,.069,yellow)
@@ -638,7 +642,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01',extended=false){
     for(let j=0;j<7;j++)b(x-1.8+j*.6,.002,3.97+s*1.44,.39,.003,.05,0xddd5ab)
     for(let j=0;j<5;j++)b(x+2.05*s,.002,2.77+j*.6,.05,.003,.36,0xddd5ab)
    }
-   floor(x,.005,3.46,2.32,.31,sign('0'+(i+4)+'   /   РЕЗЕРВ','transparent','#e9deab',7),Math.PI)
+   floor(x,.005,3.46,2.32,.31,sign('Р'+(i+1)+'   /   РЕЗЕРВ','transparent','#e9deab',7),Math.PI)
   }
   // A full-depth table for the motor and its control panel.
   const m=posts.motor

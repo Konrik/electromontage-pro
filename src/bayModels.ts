@@ -9,9 +9,9 @@ import {Build,Kit,colors} from './mountKit'
 import {bays,Bay} from './guide'
 import type {CasePlace} from './bayKits'
 
-function carryCase(parent:T.Object3D,id:Bay){
+export function carryCase(parent:T.Object3D,label:string,shell:number){
  const a=assembly(parent),{box,root}=a
- const shell=id==='motor'?0xeb812c:0x258e99,rim=0x162836
+ const rim=0x162836
  box(0,0,0,.584,.256,.307,shell,.024)
  box(0,.064,0,.601,.029,.32,rim,.007)
  box(0,-.117,0,.58,.03,.31,rim,.006)
@@ -22,7 +22,7 @@ function carryCase(parent:T.Object3D,id:Bay){
   box(side*.27,-.028,.154,.018,.146,.015,rim)
  }
  box(0,.193,0,.216,.035,.049,rim,.009)
- plate(root,0,-.019,.155,.32,.09,bays[id].name,'#122634')
+ plate(root,0,-.019,.155,.32,.09,label,'#122634')
  return a.finish()
 }
 
@@ -65,7 +65,7 @@ export function bayModel(scene:T.Scene,hand:T.Scene,id:Bay,kit:Kit){
   samples.set(key,item);tray.add(item)
  })
  const paint=colors.map(color=>new T.MeshStandardMaterial({color,roughness:.55}))
- const box=carryCase(scene,id),held=box.clone()
+ const box=carryCase(scene,station.name,id==='motor'?0xeb812c:0x258e99),held=box.clone()
  const shelfBounds=new T.Box3()
  hand.add(held);held.visible=false;held.rotation.set(.37,-.32,-.08);held.scale.setScalar(1.32)
  function place(at:CasePlace){
