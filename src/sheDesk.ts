@@ -3,8 +3,9 @@ import {label,parts,partById,pages,wires,optional,sheKit,guide,sheName,sheKey,st
 import {sheView} from './sheModel'
 import {reference} from './relayRefs'
 import {purpose} from './sheTerminals'
+import {openBench} from './sheBench'
 
-const modes={part:'Аппараты',wire:'Провода',audit:'Проверка',front:'Фасад'}
+const modes={part:'Аппараты',wire:'Провода',audit:'Проверка',test:'Испытания',front:'Фасад'}
 type Mode=keyof typeof modes
 const tools=['Зачистить','Обжать','Затянуть','Готово']
 const button=(op:string,title:string,active=false,extra='')=>
@@ -45,6 +46,7 @@ export function openShe(m:Build,leave:()=>void){
  const mounted=(p:Part)=>m.mounted.includes(p.id)
  const current=()=>cable(m,id)
  const view=sheView(canvas,markers)
+ let bench:ReturnType<typeof openBench>|undefined
  function save(){
   try{localStorage.setItem(sheKey,JSON.stringify(m));failed=false}catch{failed=true}
  }
@@ -55,7 +57,16 @@ export function openShe(m:Build,leave:()=>void){
   id=i;phase=0;draft=sheKit.fresh(id);mode='wire';message=''
  }
  function start(next:Mode){
+  if(bench?.powered())return
+  bench?.close();bench=undefined
   mode=next;placed=false;phase=0;message='';search.value=''
+  if(mode==='test'){
+   marks.innerHTML=''
+   root.querySelectorAll<HTMLButtonElement>('.sheModes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.do==='test')))
+   view.home()
+   bench=openBench(root,view,m,()=>{start('audit');update(true)})
+   return
+  }
   if(next==='part')choosePart(info().list.find(p=>!mounted(p))??info().list[0])
   if(next==='wire'){
    const ids=info().ids
@@ -68,6 +79,7 @@ export function openShe(m:Build,leave:()=>void){
  }
  function statusDone(i:number){const c=cable(m,i);return c&&complete(c)}
  function markers(){
+  if(bench)return bench.project()
   const targets:{at:Point;op:string;text:string;active:boolean}[]=[]
   if(mode==='part'&&!mounted(part))targets.push({at:part.center,op:'seat',text:placed?'✓':'+',active:true})
   if(mode==='wire'&&(!manual||current())){
@@ -126,7 +138,7 @@ export function openShe(m:Build,leave:()=>void){
      <p>Расширенное учебное исполнение. Развёртка, внутренняя компоновка и трассы условны. Для реального монтажа нужна рабочая документация.</p>`:
     `<h3>${fix||next>=0?'Монтаж не завершён':invalid.length?'Проверь спецификацию':'Учебный монтаж завершён'}</h3>
      <p>Детали　${s.done.size} / ${parts.length}　　Закреплены с двух сторон　${s.connected.size} / ${wires.length}　　Расхождения с заданием　${invalid.length}</p>
-     <div class="sheRow">${fix?button('missing','Установить '+fix.id):''}${next>=0?button('loose','Подключить '+tag(loose?.id??next)):''}
+     <div class="sheRow">${!fix&&next<0&&!invalid.length?button('test','К испытаниям',true):''}${fix?button('missing','Установить '+fix.id):''}${next>=0?button('loose','Подключить '+tag(loose?.id??next)):''}
      ${invalid.length?button('review','Цвет, бирка или сечение · '+tag(invalid[0].id)):''}</div>
      <p>Проверка комплектности и подключений по модели. Общие детали учитываются на нескольких листах. Реальная защита не испытывается.</p>`
   }
@@ -178,7 +190,7 @@ export function openShe(m:Build,leave:()=>void){
    }
   }
  }
- function update(scroll=false){catalogue(scroll);work();showScene()}
+ function update(scroll=false){if(!bench){catalogue(scroll);work();showScene()}}
  function goWire(i:number){
   search.value='';page=wires[i].page;chooseWire(i);view.wire(i);update(true)
  }
@@ -227,6 +239,7 @@ export function openShe(m:Build,leave:()=>void){
  select.onchange=()=>change(+select.value)
  search.oninput=()=>catalogue()
  canvas.onpointerup=e=>view.tap(e,([x,y])=>{
+  if(bench)return
   message=''
   if(mode==='part'){
    const near=(p:Part)=>Math.abs(p.center[0]-x)<p.width/2+.012&&Math.abs(p.center[1]-y)<p.height/2+.012
@@ -252,6 +265,7 @@ export function openShe(m:Build,leave:()=>void){
  root.onclick=e=>{
   const d=(e.target as Element).closest('button')?.dataset
   if(!d)return
+  if(bench&&!d.do)return
   message=''
   if(d.part){choosePart(partById.get(d.part)!);if(search.value)page=part.page;view.locate(part)}
   if(d.wire){chooseWire(+d.wire);page=wires[id].page;view.wire(id)}
@@ -285,7 +299,7 @@ export function openShe(m:Build,leave:()=>void){
   update(true)
  }
  root.onkeydown=e=>{e.stopPropagation()}
- root.onclose=()=>{view.dispose();root.remove();leave()}
+ root.onclose=()=>{bench?.close();view.dispose();root.remove();leave()}
  const pending=m.cables.find(c=>!complete(c))
  if(pending)goWire(pending.id)
  else{

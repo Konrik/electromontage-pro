@@ -4,8 +4,10 @@ import {build} from 'esbuild'
 const code=await build({stdin:{contents:`
  export * from './src/sheKit'
  export * from './src/mountKit'
+ export * from './src/sheProtection'
 `,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
-const {pages,parts,wires,guide,status,partById,sheKit:kit,terminate,emptyBuild,crossbar}=
+const {pages,parts,wires,guide,status,partById,sheKit:kit,terminate,emptyBuild,crossbar,
+ cases,trial,network,specimen,interlock}=
  await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))
 
 const ofKind=kind=>parts.filter(p=>p.kind===kind)
@@ -69,12 +71,87 @@ for(const p of pages){
 }
 assert.equal(m.cables.length,wires.length)
 assert.equal(status(m).count,status(m).total)
+// Run the protection bench against both a hand-assembled kit and its isolated example.
+assert(interlock(emptyBuild()))
+assert.equal(interlock(m),'')
+assert.equal(Object.keys(cases).length,12)
+const snapshot=JSON.stringify(m)
+for(const key of Object.keys(cases)){
+ const frames=trial(m,key)
+ assert.deepEqual(frames,trial(specimen(),key))
+ assert.deepEqual(frames[0].relays,['K17'])
+ assert(frames.at(-1).time>0)
+ for(const f of frames){
+  assert(f.circuits.length>0)
+  for(const loop of f.circuits){
+   assert(loop.steps.length)
+   for(const step of loop.steps){
+    if(step.id<0){
+     assert(ofKind('bridge').some(p=>p.needs.includes(step.from)&&p.needs.includes(step.to)))
+    }else{
+     const {a,b}=wires[step.id]
+     assert.equal(label(step.reverse?b:a),step.from)
+     assert.equal(label(step.reverse?a:b),step.to)
+    }
+   }
+  }
+ }
+}
+const dz=trial(m,'differential'),dt=dz[2],end=dz.at(-1)
+assert.deepEqual(dt.relays,['K17','K4','K5','K8','K20'])
+assert.deepEqual(end.relays,['K17','K20'])
+assert.deepEqual(end.lights,['HL3'])
+assert.equal(end.high+end.low,0)
+assert.equal(end.hv,'Откл')
+assert(!end.circuits.some(c=>c.type==='trip'))
+assert(dt.circuits.some(c=>c.steps.some(s=>s.to==='X:245')))
+assert(dt.circuits.some(c=>c.steps.some(s=>s.to==='X:258')))
+const last=(key,level=3,signalOnly=false)=>trial(m,key,{level,signalOnly}).at(-1)
+assert.equal(last('differential',1.2).hv,'Вкл')
+assert.equal(last('differential',1.4).hv,'Откл')
+assert.equal(last('through',5).hv,'Вкл')
+assert.equal(last('overcurrent',1.4).hv,'Вкл')
+assert.equal(last('overcurrent',1.8).hv,'Откл')
+assert(trial(m,'overcurrent')[2].relays.includes('K9'))
+const failure=trial(m,'breaker')
+assert(!failure[2].relays.includes('K10'))
+assert(failure[3].time>failure[2].time&&failure[3].high>0&&failure[3].relays.includes('K10'))
+assert(failure.at(-1).busOff&&failure.at(-1).high===0)
+assert.equal(last('gasTrip').hv,'Откл')
+assert.equal(last('gasTrip',3,true).hv,'Вкл')
+assert.deepEqual(last('gasTrip',3,true).lights,['HL5','HL2'])
+for(const k of ['gas','cooling'])assert.deepEqual(last(k).relays,['K17','K21'])
+assert.deepEqual(last('loss').lights,['HL4'])
+assert.deepEqual(last('loss').relays,[])
+assert.equal(last('lamps').lights.length,5)
+for(const [k,id] of [['low','K18'],['high','K19']]){
+ assert(trial(m,k)[2].relays.includes(id))
+ assert(!last(k).relays.includes(id))
+ assert.equal(last(k).voltage,1)
+}
+assert.deepEqual(last('blocked').relays,['K17','K15'])
+assert(!trial(m,'blocked').some(f=>f.relays.includes('K18')))
+assert.equal(JSON.stringify(m),snapshot)
+const wrong=specimen()
+wrong.cables[4].mark='TEST'
+assert(interlock(wrong))
+assert.deepEqual(trial(wrong,'gas'),[])
+const missingBridge=specimen()
+missingBridge.mounted=missingBridge.mounted.filter(id=>id!=='X:241–243')
+assert(!network(missingBridge)('X:242 E6.X1:5'))
+assert(interlock(missingBridge))
+assert(network(m)('X:242 E6.X1:5'))
+assert(network(m)('SG1.2 X:1').steps[0].reverse)
+console.log('ШЭ2607 150 · испытания, 12 сценариев, направления тока, ступени и допуск — OK')
 assert(kit.mount(m,'X:1',true))
 assert(kit.mount(m,'X:101',true))
 assert(kit.mount(m,'K1/B',true))
 assert(kit.mount(m,'КК2',true))
 assert(kit.cut(m,kit.fresh(0)))
 m.cables[0].ends=[3,2]
+assert(interlock(m))
+assert(!network(m)('X:1 SG1.2'))
+assert.deepEqual(trial(m,'differential'),[])
 const copy=kit.restoreBuild(JSON.parse(JSON.stringify(m)))
 assert.deepEqual(copy.cables,m.cables)
 assert.equal(status(copy).count,status(m).total-1)

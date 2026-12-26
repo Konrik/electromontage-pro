@@ -311,10 +311,11 @@ export function sheView(canvas:HTMLCanvasElement,onDraw:()=>void){
   const g=new T.TubeGeometry(fillet(route(c)),Math.max(24,c.via.length*10+14),.00165+c.gauge*.00045,6,false)
   const mat=new T.MeshStandardMaterial({color:active?0xffbd42:colors[c.color],emissive:active?0x835008:0,roughness:.48})
   const mesh=new T.Mesh(g,mat)
+  mesh.userData.cable=c
   if(active){mesh.renderOrder=4;mat.depthTest=false}
   scene.add(mesh);return mesh
  }
- function show(m:Build,selected:Part|undefined,draft:Cable|undefined,mode:'frame'|'part'|'wire'|'audit'|'front',highlight:number,hide=false){
+ function show(m:Build,selected:Part|undefined,draft:Cable|undefined,mode:'frame'|'part'|'wire'|'audit'|'front'|'test',highlight:number,hide=false,active?:Set<number>){
   folded=mode==='front'
   const mounted=new Set(m.mounted)
   racks.visible=!folded
@@ -334,7 +335,7 @@ export function sheView(canvas:HTMLCanvasElement,onDraw:()=>void){
    item.root.visible=visible
    item.root.position.x=x+(folded&&x>.52?panels[1]-panels[2]:0)
    item.root.position.z=p.center[2]+(folded&&x>.52?.158:0)
-   const reverse=mode==='wire'||mode==='audit'
+   const reverse=mode==='wire'||mode==='audit'||mode==='test'
    item.face.visible=!reverse
    item.rear.visible=p.kind!=='cpu'||reverse
   }
@@ -342,9 +343,13 @@ export function sheView(canvas:HTMLCanvasElement,onDraw:()=>void){
   for(const [id,mesh] of cables)if(!ids.has(id)){release(mesh);cables.delete(id)}
   if(preview){release(preview);preview=undefined}
   for(const c of m.cables){
-   if(!cables.has(c.id))cables.set(c.id,run(c,false))
+   const previous=cables.get(c.id)
+   if(previous?.userData.cable!==c){
+    if(previous)release(previous)
+    cables.set(c.id,run(c,false))
+   }
    const mesh=cables.get(c.id)!
-   mesh.visible=!folded&&!hide&&c.id!==highlight
+   mesh.visible=!folded&&(!hide||!!active?.has(c.id))&&c.id!==highlight
   }
   if(draft&&!folded)preview=run(draft,true)
   tips.root.visible=!!draft
@@ -358,9 +363,24 @@ export function sheView(canvas:HTMLCanvasElement,onDraw:()=>void){
   draw()
  }
  return {focus,magnify,screen,tap,show,act,pick,
+  track(id:number){
+   const g=cables.get(id)?.geometry as T.TubeGeometry|undefined
+   return g?.parameters.path.getSpacedPoints(g.parameters.tubularSegments).map(p=>p.toArray() as Point)??[]
+  },
   home(){yaw=-.13;pitch=.045;focus()},
   front(){yaw=0;pitch=0;focus(.13,0,1.03)},
   locate(p:Part){focus(p.center[0],p.center[1],Math.min(19,Math.max(1.15,.94/Math.max(p.width,p.height))),p.center[2])},
+  fitCable(id:number){
+   const cable=cables.get(id)?.userData.cable as Cable|undefined
+   if(!cable)return
+   // The tray can be well outside the rectangle between the two pins.
+   const inv=camera.quaternion.clone().invert()
+   const bounds=new T.Box3().setFromPoints(route(cable).map(p=>new T.Vector3(...p).applyQuaternion(inv)))
+   bounds.getCenter(aim).applyQuaternion(camera.quaternion)
+   const size=bounds.getSize(new T.Vector3()),aspect=canvas.clientWidth/canvas.clientHeight
+   zoom=Math.min(20,.78*Math.max(2.32,3.22/aspect)/Math.max(size.y,size.x/aspect))
+   draw()
+  },
   wire(id:number){
    const {a,b}=wires[id],u=a.at,v=b.at
    focus((u[0]+v[0])/2,(u[1]+v[1])/2,Math.max(1,Math.min(14,1.65/Math.max(Math.abs(u[0]-v[0]),Math.abs(u[1]-v[1])))))
