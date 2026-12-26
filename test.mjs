@@ -19,6 +19,8 @@ assert(!mode('http://127.0.0.1:4191/?join=test#lighting').personal)
 assert(mode('file:///Workshop.html').personal)
 assert(!mode('http://127.0.0.1:4190/').personal)
 assert(mode('http://127.0.0.1:4190/#solo').personal)
+assert(mode('http://127.0.0.1:4190/#404').personal)
+assert(!mode('http://127.0.0.1:4191/?join=test#404').personal)
 assert(mode('http://127.0.0.1:4191/?join=test#solo').vpn)
 assert(!mode('http://127.0.0.1:4191/?join=test#test').personal)
 assert(soptMode(new URL(pages+'#sopt')))
@@ -571,13 +573,20 @@ for(const part of [...plan].reverse()){assert.equal(mount(part,'remove'),'');ver
 assert.equal(amount(person.bag),14)
 console.log('PASS stock, ownership, two fasteners, collision, wrong row, complete assembly, save replay, disassembly')
 const workshopCode=await build({stdin:{contents:"export * from './src/bayKits';export * from './src/guide';export * from './src/hall';export {hallLayout} from './src/world'",resolveDir:process.cwd()},bundle:true,format:'esm',write:false})
-const {atBay,isBay,BayKits,bays,tableOf,isTable,atTable,hallLayout}=await import('data:text/javascript;base64,'+Buffer.from(workshopCode.outputFiles[0].contents).toString('base64'))
+const {atBay,isBay,BayKits,bays,tableOf,isTable,atTable,hallLayout,corner,atCorner}=await import('data:text/javascript;base64,'+Buffer.from(workshopCode.outputFiles[0].contents).toString('base64'))
+const viewing={x:corner.x,z:corner.z+1.25,yaw:0,pitch:-.14}
+assert(atCorner(viewing))
+assert(!atCorner({...viewing,yaw:Math.PI}))
+assert(!atCorner({...viewing,pitch:1.48}))
+assert(!atCorner({...viewing,z:-2.2}))
+assert(!bench(viewing)&&!reachable(viewing))
 assert(blocked(8,0,0)&&!blocked(8,0,0,true))
 assert(!blocked(16,0,0,true)&&blocked(37,0,0,true))
 for(const [x,z] of hallLayout)assert(blocked(x,z,0,true))
 for(const extended of [true,false]){
+assert(!blocked(viewing.x,viewing.z,0,extended))
 for(const angle of [0,2.06]){
- const starts=[[0,2.22],[-3.16,-1.6],[.04,-.57],[5,-5],[-5,4],[4,.3],[0,-4.88],[2,1.3]]
+ const starts=[[0,2.22],[-3.16,-1.6],[.04,-.57],[5,-5],[-5,4],[4,.3],[0,-4.88],[2,1.3],[viewing.x,viewing.z]]
  if(extended)starts.push([15.4,5.2],[10.25,-.59],[5.25,-1.01],[8.16,-1.41])
  for(const [x,z] of starts){
   for(const to of extended?['bench','cabinet','motor','sopt',...Object.keys(tableOf)]:['bench','cabinet']){

@@ -22,6 +22,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;strok
 .pair{gap:9px}kbd{display:inline-grid;place-items:center;border:1px solid #ffffff50;border-bottom-width:2px;background:#ffffff14;border-radius:4px;min-width:23px;padding:0 4px;height:24px;font:600 13px 'Segoe UI',Arial;margin:0 1px}
 .keys svg{color:var(--accent)}
 #target{top:60%;padding:10px 15px;gap:10px;font-weight:600}
+#target.byCorner{top:76%}
 #target kbd,.cta{background:var(--accent);color:#15202a;border:0}.cta:hover{background:#ffa251}
 #notice{bottom:15%;text-shadow:0 1px 5px #000;font-weight:600}
 .status{position:absolute;right:2%;top:calc(3% + 59px);padding:6px 12px;font-size:13px;gap:8px}
@@ -36,6 +37,15 @@ input{accent-color:var(--accent);width:125px}
 #reset{width:100%;margin-top:10px;border:1px solid #ffffff35}
 hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
 #loading{z-index:9;white-space:pre-line;text-align:center;padding:8vw}
+#breakBar{position:fixed;inset:auto 0 2.6vh;margin:0 auto;padding:5px;max-width:98vw;overflow:hidden;background:#101b24f5;color:white;border:1px solid #ffffff42;border-radius:10px;box-shadow:0 4px 18px #02101966}
+#breakBar[open]{display:flex;align-items:center;gap:3px}
+#breakBar::backdrop{background:transparent}
+#breakBar button{font-size:clamp(12px,2.6vw,14px);padding:0 clamp(6px,1.5vw,16px);gap:7px;height:clamp(30px,6vh,40px)}
+#breakBar button:focus-visible{outline:2px solid #ffa251}
+#breakBar [data-close]{color:#13202b;background:var(--accent)}
+#breakBar [role=status]{font-size:13px;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:6px;background:#101b24;padding:10px}
+#breakBar [role=status]:empty{display:none}
+#breakBar i{position:absolute;bottom:0;left:0;height:2px;width:100%;background:#55dbbc;transform:scaleX(0);transform-origin:left}
 @media(max-width:850px){.keys{font-size:12px;gap:11px;padding:9px}.bar{transform:scale(.84);transform-origin:left top}nav{transform:scale(.84);transform-origin:right top}kbd{min-width:17px;font-size:11px}.extra{display:none}}
 /*STYLES*/
 </style></head>
@@ -69,6 +79,13 @@ hr{border:0;border-top:1px solid #ffffff25;margin:20px 0}
 <div class="pair"><kbd>E</kbd>Действие</div>
 <div class="pair extra"><kbd>Esc</kbd>Меню</div>
 </div></div>
+<dialog id="breakBar" aria-label="ШП-404">
+ <video hidden playsinline preload="none" src="data:video/mp4;base64,/*CLIP*/"></video>
+ <span role="status"></span><i></i>
+ <button data-sound>Звук</button>
+ <button data-replay>↻ Повторить</button>
+ <button data-close><kbd>E</kbd>Закрыть</button>
+</dialog>
 <dialog id="lobby" aria-labelledby="roomTitle">
  <div class="row"><small>МАСТЕРСКАЯ 01　 /　 ОНЛАЙН</small><button id="roomClose" aria-label="Закрыть окно комнаты">✕</button></div>
  <h1 id="roomTitle">Играть вместе</h1>
