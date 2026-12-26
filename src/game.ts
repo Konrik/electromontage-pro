@@ -519,7 +519,7 @@ function sync(dt:number){
   at&&isTable(at)?'Верстак · '+posts[tableOf[at]].name:isBay(at)?baysDesk!.action(at):at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
  if(el('action').textContent!==action)el('action').textContent=action
  const here=typeof goal==='object'?relay?.at(goal):goal===at
- const name=trip?'Остановиться':typeof goal==='object'?(goal.desk?'Комплект · '+goal.post.section.code:(here?'Монтаж · ':'К шкафу ')+goal.post.name):
+ const name=trip?'Остановиться':typeof goal==='object'?(goal.desk?'Комплект · '+goal.post.section.code:(here?'Монтаж · ':'К шкафу ')+relay!.name(goal.post)):
   isBay(goal)?(goal===at?'Монтировать ':'Подойти к ')+bays[goal].name:goal==='bench'?(baysDesk?.destination==='bench'?'Забрать комплект':'Забрать детали'):score(w.parts)===total?(connected(w)===jobs.length?'Осмотреть сборку':'К проводке'):can?'Перейти к монтажу':'Подойти к '+session.cabinet
  if(el('goal').textContent!==name)el('goal').textContent=name
  const marker=el('beacon')

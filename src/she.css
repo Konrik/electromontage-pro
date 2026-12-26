@@ -67,3 +67,56 @@
  .sheTask{min-height:100px;max-height:33vh}
  #she button,#she input,#she select{height:30px;font-size:12px}
 }
+#she.testing .sheSide,#she.testing .sheTask,#she.testing .sheLegend,#she.testing .sheNav [data-do=hide],#she.testing .sheNav [data-do=locate]{display:none}
+#she .sheCurrent{position:absolute;inset:0;pointer-events:none}
+.sheBenchSide{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--rim)}
+.sheFeed{padding:14px 16px 10px;background:#142633;border-bottom:1px solid var(--rim)}
+.sheFeed small{color:var(--mint);margin:0 0 7px}
+.sheFeed b{font-size:16px;color:#d6e4ed}
+.sheFeed .lit{color:#ffbd74}
+.sheFeed p,.sheBenchTask p{color:var(--soft);margin:9px 0 3px;line-height:1.4;font-size:13px}
+.sheFeed button{margin:8px 5px 0 0}
+.sheFeed [data-test=power]{width:100%}
+#she .sheFeed .stopFeed{background:#9a352c;color:#fff;border-color:#e47663}
+#she [data-test=sample]{border-color:var(--mint);color:var(--mint)}
+.sheCaseTitle{display:flex;justify-content:space-between;font-weight:600;padding:10px 15px}
+.sheCaseTitle span{color:var(--mint);font-family:Consolas,monospace}
+.sheCases,.sheBenchTask,.sheRoute{overflow:auto;scrollbar-color:#436071 transparent;scrollbar-width:thin}
+.sheCases{padding:0 9px 8px}
+#she .sheCases button{width:100%;height:auto;text-align:left;justify-content:flex-start;gap:12px;background:transparent;border:1px solid transparent;border-bottom-color:#213945;padding:10px 7px}
+#she .sheCases button:hover,#she .sheCases button[aria-pressed=true]{background:#1c3841;border-color:#438880}
+.sheCases i{color:var(--mint);font:14px Consolas}
+.sheCases span{font-weight:400;color:var(--soft);font-size:12px}
+.sheCases b{color:#eef5fb;font-size:14px;display:block;margin-bottom:3px}
+.sheBenchLegend{display:flex;position:absolute;bottom:8px;left:12px;max-width:96%;flex-wrap:wrap;gap:3px 12px;background:#081924e6;color:#d8e6ef;font-size:12px;padding:5px 10px;border-radius:5px;pointer-events:none}
+.sheBenchTask{padding:12px 15px;background:#132432;border-top:1px solid var(--rim);max-height:44vh}
+.benchRow{display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;color:#d2e4ef;font-size:13px}
+.benchRow+.benchRow{margin-top:8px}
+.benchRow>b{font-size:15px;color:#fff}
+#she .benchRow button,#she .benchRow select{height:30px;padding:0 10px}
+#she .benchRow .sheLoop{width:min(240px,100%)}
+.benchStatus{border-top:1px solid var(--rim);padding-top:8px;gap:5px 18px}
+.benchStatus span{font:14px Consolas,monospace}
+.benchStatus b{color:var(--mint);font-size:13px}
+#she .benchHistory button{height:26px;font-size:12px}
+.benchResult{color:#fff;font-size:14px}
+#she .benchRelays button{color:#ffc478;background:#372f2b;border-color:#826146}
+#she .benchRelays button:hover{border-color:#ffd550}
+.sheRoute{display:flex;align-items:center;gap:6px;margin-top:9px;padding-bottom:5px;white-space:nowrap}
+#she .sheRoute button{font:12px Consolas,monospace;min-width:max-content;height:28px}
+.sheRoute span{font-size:12px;color:var(--mint)}
+@media(max-width:1050px){
+ .sheTop{gap:9px;padding:8px 12px}
+ #she .sheModes button{padding:0 7px}
+ .sheBenchTask{padding:7px 10px;max-height:48vh}
+ .sheFeed{padding:10px}
+ .sheFeed p{font-size:12px}
+}
+@media(max-width:650px){
+ .sheBenchSide{display:grid;grid-template-columns:46% 54%;border-bottom:1px solid var(--rim)}
+ .sheCaseTitle{display:none}
+ .sheFeed{overflow:auto}
+ .sheBenchTask{max-height:35vh}
+ .sheModes{flex-wrap:wrap;gap:3px}
+ .sheBenchLegend{font-size:10px}
+}
