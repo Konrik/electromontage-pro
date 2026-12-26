@@ -4,6 +4,7 @@ import {Journal} from './journal'
 import {orders,countChecks} from './orders'
 import {optics} from './optics'
 import {workshop} from './scene'
+import {breakCabinet} from './breakCabinet'
 import {loadPaths,litMask} from './flow'
 import {Session} from './session'
 import {Lobby} from './lobby'
@@ -12,7 +13,7 @@ import {amount,catalog,kinds,score,total,physical,Kind} from './kit'
 import {Installed,Workbench,studio,centered,mountAtScale,Indicators,focusedPanel} from './models'
 import {Station} from './station'
 import {Bay,Destination,route,approach,isBay,bays,isTable,tableOf,Table} from './guide'
-import {posts,Post,atTable,printClip,tables} from './hall'
+import {posts,Post,atTable,printClip,tables,corner,atCorner} from './hall'
 import {panelProject} from './project'
 import {openSheets,sheetActive} from './sheets'
 import {BayDesk} from './bayDesk'
@@ -36,7 +37,8 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight,false)
 }
 resize();window.addEventListener('resize',resize)
-const session=new Session(),{door,tower,shift,illuminate,useHall}=workshop(scene,session.cabinet,session.extended),drawRoom=optics(renderer,scene,camera)
+const session=new Session(),{door,tower,shift,illuminate,useHall,lid,screen}=workshop(scene,session.cabinet,session.extended),drawRoom=optics(renderer,scene,camera)
+const locker=breakCabinet(lid,screen)
 const quality=el('quality') as HTMLSelectElement,night=el('night') as HTMLInputElement
 function settings(){
  fastMode=quality.value==='fast'
@@ -74,6 +76,10 @@ let stamp='',goal:Destination='bench'
 let trip:{to:Destination,path:{x:number,z:number}[],time:number}|undefined
 session.feedback=notify
 let yaw=session.extended?-.31:0,pitch=-.106,paused=false,drag=false,pressed=false,sensitivity=.00225
+if(session.extended&&location.hash==='#404'){
+ yaw=0;pitch=-.14
+ Object.assign(session.me,{x:corner.x,z:corner.z+1.25,yaw,pitch})
+}
 let stuck=0
 let time=performance.now(),acc=0,phase=0,bob=0,nextStep=0
 let audio:AudioContext|undefined,sound=false
@@ -89,6 +95,7 @@ const toolWaves=el('toolSound').querySelector('#waves')!
 toolWaves.removeAttribute('id')
 el('toolSound').onclick=el('sound').onclick=()=>{
  audio??=new AudioContext();audio.resume();sound=!sound
+ locker.mute(!sound)
  el('waves').setAttribute('d',sound?'M16 8q4 4 0 8m3-11q7 7 0 14':'m17 10 5 5m0-5-5 5')
  toolWaves.setAttribute('d',el('waves').getAttribute('d')!)
  el('toolSound').setAttribute('aria-pressed',String(sound))
@@ -309,7 +316,7 @@ canvas.onpointercancel=clearPointer
 document.addEventListener('pointerlockerror',fallback)
 document.addEventListener('pointerlockchange',()=>{
  clearPointer();el('mouse').textContent=locked()?'Обзор':'Клик для обзора'
- if(!locked()&&!paused&&!station.active&&!journal.active&&!lobby.active&&!baysDesk?.active&&!relay?.active&&!sheetActive())menu(true)
+ if(!locked()&&!locker.active&&!paused&&!station.active&&!journal.active&&!lobby.active&&!baysDesk?.active&&!relay?.active&&!sheetActive())menu(true)
 })
 document.addEventListener('mousemove',e=>{
  if(paused||journal.active||lobby.active||station.active||trip||(!locked()&&!pressed))return
@@ -336,6 +343,11 @@ function nearby():Destination|undefined{
 }
 function act(){
  trip=undefined
+ if(atCorner(session.me)){
+  stopWalk()
+  locker.open()
+  return
+ }
  const at=nearby()
  if(typeof at==='object')return relay?.use(at)
  if(isBay(at))return baysDesk!.use(at)
@@ -367,6 +379,10 @@ function drawings(){
 }
 el('sheetStation').onclick=el('sheetQuick').onclick=drawings
 window.addEventListener('keydown',e=>{
+ if(locker.active){
+  if(e.code==='KeyE'&&!e.repeat)locker.close()
+  return
+ }
  if(lobby.active||baysDesk?.active||relay?.active||sheetActive())return
  if(e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
  if(e.code==='Tab')e.preventDefault()
@@ -513,9 +529,11 @@ function sync(dt:number){
  const hint=bin==='sheet'?'ЛКМ — открыть схемы':isBay(bin)?bays[bin].name+' · ЛКМ — взять ящик · ПКМ — состав':bin?catalog[bin].name+' · '+(available[bin]?'ЛКМ — взять ('+available[bin]+')':'нет на столе')+' · ПКМ — осмотр':at==='bench'?'Наведи на секцию · ЛКМ — взять · ПКМ — осмотр':'Наведи на детали или лист · B — схемы'
  const trayHint=typeof at==='object'&&!bin?'E — выбрать ящик · B — схемы':hint
  if(byTray&&el('trayHint').textContent!==trayHint)el('trayHint').textContent=trayHint
- el('target').hidden=!at||!!trip
+ const secret=atCorner(p)
+ el('target').classList.toggle('byCorner',secret)
+ el('target').hidden=(!at&&!secret)||!!trip
  el('shut').hidden=at!=='cabinet'||!can
- const action=typeof at==='object'?(at.desk?'Верстак · Группа '+at.post.section.code:relay!.name(at.post)):
+ const action=secret?'Открыть ШП-404'+(locker.muted?'':' · со звуком'):typeof at==='object'?(at.desk?'Верстак · Группа '+at.post.section.code:relay!.name(at.post)):
   at&&isTable(at)?'Верстак · '+posts[tableOf[at]].name:isBay(at)?baysDesk!.action(at):at==='bench'?'Открыть верстак':can?(w.power.feed||session.lab||w.power.trip>=0||t.id===1?'Испытания':score(w.parts)===total?'Проводка':w.parts.length?'Осмотреть монтаж':'Начать монтаж'):blocked?'Дверь занята · изменить ход':(w.open?'Закрыть ':'Открыть ')+session.cabinet
  if(el('action').textContent!==action)el('action').textContent=action
  const here=typeof goal==='object'?relay?.at(goal):goal===at
@@ -531,7 +549,7 @@ function sync(dt:number){
 }
 function render(){
  drawRoom(fastMode,night.checked)
- if((session.me.hand||baysDesk?.hand||relay?.held)&&!photo){
+ if((session.me.hand||baysDesk?.hand||relay?.held)&&!photo&&!locker.active){
   const aspect=camera.aspect
   handCam.left=-aspect;handCam.right=aspect;handCam.updateProjectionMatrix()
   const lift=(1-handTime)**3
@@ -584,9 +602,10 @@ function frame(now:number){
  bob+=(Math.min(1,dist*50)-bob)*Math.min(1,dt*12)
  if(phase>nextStep){nextStep=phase+Math.PI;fx(112,.075,.14)}
  const height=physical.eyes+Math.sin(phase*2)*.012*bob
- if(camera.position.x!==p.x||camera.position.z!==p.z||Math.abs(camera.position.y-height)>.00001||camera.rotation.x!==pitch||camera.rotation.y!==yaw)needsDraw=true
+ if(!locker.active&&(camera.position.x!==p.x||camera.position.z!==p.z||Math.abs(camera.position.y-height)>.00001||camera.rotation.x!==pitch||camera.rotation.y!==yaw))needsDraw=true
  camera.position.set(p.x,height,p.z)
  camera.rotation.set(pitch,yaw,0,'YXZ')
+ if(locker.frame(dt,camera))needsDraw=true
  const a=-session.world.door
  const changed=door.rotation.y!==a
  if(changed){door.rotation.y=a;renderer.shadowMap.needsUpdate=true}

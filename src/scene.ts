@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {toolModel} from './tools'
 import {buildRelayHall} from './relayHall'
 import {layout,hallLayout,front,hinge,width} from './world'
-import {extension,rackShift,cartShift,benchWidth,benchDepth,posts,tables,printClip} from './hall'
+import {extension,rackShift,cartShift,benchWidth,benchDepth,posts,tables,printClip,corner} from './hall'
 const dark=0x202c34,iron=0x43525c,black=0x10181f,steel=0x98a6ac,white=0xe1e6e5,
  orange=0xf36820,blue=0x166187,red=0xb4321f,yellow=0xf4b328,wood=0xbe8d59,teal=0x28505b
 type Paint=number|T.Material
@@ -338,6 +338,58 @@ export function workshop(scene:T.Scene,panelName='ЩР-01',extended=false){
    b(x,.374+i*.02,.056,.355,.009,.015,0xabb9be)
   }
  }
+ flush()
+ // ШП-404 sits under the window behind the tool bench. Local origin at the display.
+ const box=new T.Group(),lid=new T.Group(),screen=new T.MeshBasicMaterial({color:black})
+ box.position.set(corner.x,corner.y,corner.z)
+ scene.add(box);box.add(lid);root=box
+ b(0,0,-.091,.688,.774,.14,steel)
+ b(0,0,-.023,.66,.746,.028,iron)
+ b(0,.031,-.011,.598,.596,.019,black)
+ face(0,.031,0,.544,.544,screen)
+ for(const s of [-1,1]){
+  for(const y of [-.332,.332])bolt(s*.31,y,-.009,.011)
+  cyl(s*.19,-.926,-.102,.012,1.122,steel)
+  cyl(s*.19,-.396,-.102,.024,.051,dark)
+  b(s*.19,-.876,-.102,.058,.027,.037,iron)
+ }
+ for(let j=0;j<13;j++)b(-.227+j*.018,-.314,-.008,.009,.044,.006,black)
+ face(.123,-.313,-.008,.156,.038,sign('ШП-404','#162632'))
+ cyl(.24,-.313,-.003,.02,.012,black,'z')
+ cyl(.24,-.313,.004,.013,.007,new T.MeshBasicMaterial({color:0x56ffb1}),'z')
+ flush();root=lid
+ lid.position.set(.34,0,.019)
+ b(-.34,0,0,.678,.766,.038,0xea921b)
+ b(-.34,0,-.02,.638,.725,.012,dark)
+ b(-.34,0,-.026,.609,.697,.008,0xc9d3d3)
+ face(-.266,0,-.031,.332,.292,new T.MeshStandardMaterial({map:paint(512,450,g=>{
+  g.fillStyle='#17313c';g.fillRect(0,0,512,450)
+  g.fillStyle='#ffb735';g.fillRect(0,0,512,14)
+  g.fillStyle='#f5f0dc';g.textAlign='center';g.font='bold 60px Arial'
+  g.fillText('ПЕРЕРЫВ',256,93)
+  g.fillRect(183,198,140,69);g.fillRect(162,277,187,9)
+  g.strokeStyle=g.fillStyle;g.lineWidth=11
+  g.beginPath();g.arc(323,225,22,-Math.PI/2,Math.PI/2);g.stroke()
+  for(const x of [222,253,284]){
+   g.beginPath();g.moveTo(x,178);g.bezierCurveTo(x+24,157,x-24,152,x,125);g.stroke()
+  }
+  g.fillStyle='#ffb735';g.font='bold 100px monospace';g.fillText('00:06',256,401)
+ })}),Math.PI)
+ for(const y of [-.239,.239]){
+  cyl(0,y,0,.019,.112,iron)
+  cyl(0,y,0,.021,.05,steel)
+  b(-.062,y,.021,.11,.057,.012,iron);bolt(-.092,y,.027,.009)
+ }
+ face(-.34,.24,.02,.296,.081,sign('ШП-404','#182834','#ffffff',3.8))
+ for(const x of [-.504,-.176])bolt(x,.24,.02,.01)
+ face(-.34,.048,.021,.211,.185,warning)
+ face(-.34,-.11,.021,.307,.046,sign('НЕ ОТКРЫВАТЬ','#182834','#fff4ca',7))
+ for(let i=0;i<4;i++)b(-.34,-.195-i*.024,.02,.221,.01,.005,dark)
+ face(-.34,-.34,.021,.659,.049,stripe)
+ b(-.603,0,.033,.058,.205,.031,black)
+ b(-.603,.015,.061,.036,.126,.032,iron)
+ cyl(-.603,-.074,.05,.015,.009,steel,'z')
+ b(-.603,-.074,.055,.004,.017,.002,black)
  flush();root=stat
  const sticker=new T.MeshStandardMaterial({map:paint(384,164,g=>{
   g.fillStyle='#f3f0dd';g.fillRect(0,0,384,164)
@@ -785,7 +837,7 @@ export function workshop(scene:T.Scene,panelName='ЩР-01',extended=false){
   })
   side.intensity=mask&1?14:0
  }
- return {door,tower,illuminate,useHall,shift:(night:boolean)=>{
+ return {door,tower,illuminate,useHall,lid,screen,shift:(night:boolean)=>{
   sun.intensity=night?.075:4.75;sky.intensity=night?.12:.54;over.intensity=night?.66:1.28
   scene.environmentIntensity=night?.35:.72
   glass.color.setRGB(...(night?[.026,.085,.19]:[2.05,2.3,2.54]) as [number,number,number])
